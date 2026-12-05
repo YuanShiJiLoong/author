@@ -1,1 +1,1 @@
-新增快捷词，打出词的开头按 Tab 补全人名地名 | Quick words: type the start of a name and press Tab to complete it
+思考久的模型不再 5 分钟就被打断，等待时间可以自己设 | Long-thinking models are no longer cut off after 5 minutes; wait time is now adjustable
