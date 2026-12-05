@@ -107,7 +107,11 @@ export function localizeApiError(payload, text) {
         case 'AI_GENERATION_CANCELLED':
             return text('已停止生成。', 'Generation stopped.', 'Генерация остановлена.');
         case 'AI_GENERATION_TIMEOUT':
-            return text('生成超时，内容尚未完成，请重试。', 'Generation timed out and is incomplete. Please retry.', 'Время генерации истекло, текст не завершён. Повторите попытку.');
+            return text(
+                'AI 太久没有回应，已自动停止，内容尚未完成。如果用的是思考很久的模型，可以在 设置 → API配置 里把「AI 最长等待时间」调大。',
+                'The AI did not respond for too long and was stopped; the content is incomplete. For models that think for a long time, raise "Max wait for AI" in Settings -> API Config.',
+                'ИИ слишком долго не отвечал, запрос остановлен, текст не завершён. Для моделей, которые долго думают, увеличьте «Макс. ожидание ИИ» в Настройки -> API.'
+            );
         case 'AI_STREAM_INCOMPLETE':
         case 'AI_STREAM_INVALID':
         case 'AI_STREAM_TOO_LARGE':

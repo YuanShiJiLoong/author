@@ -11,7 +11,7 @@ import {
     Heart, Star, Shield, Zap, Feather, Compass, Flag, Tag, Layers,
     Bookmark, Crown, Flame, Lightbulb, Music, Palette, Sword, Target,
     Moon, Sun, Cloud, TreePine, Mountain, Waves, Building, Car,
-    Keyboard, Plus, Type
+    Keyboard, Plus, Type, Hourglass
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import {
@@ -39,6 +39,7 @@ import {
     getBuiltInWorkName,
 } from '../lib/settings';
 import { DEEPSEEK_RETIRED_MODELS } from '../lib/ai-model-rules';
+import { AI_WAIT_MINUTE_OPTIONS, DEFAULT_AI_WAIT_MINUTES } from '../lib/ai-request-lifecycle';
 import { isDeepSeekPresetConfig } from '../lib/ai-provider-compat';
 import SettingsTree from './SettingsTree';
 import { useI18n } from '../lib/useI18n';
@@ -2550,7 +2551,41 @@ function ApiConfigForm({ data, onChange }) {
                     />
 
                     {/* 代理地址 */}
-                    <FieldInput label={<><Globe size={13} style={{ marginRight: 4, verticalAlign: 'text-bottom' }} />{text('代理地址（可选）', 'Proxy URL (optional)', 'Адрес прокси (необязательно)')}</>} value={data.proxyUrl || ''} onChange={v => update('proxyUrl', v)} placeholder="http://127.0.0.1:7890" />
+                    <FieldInput label={<><Globe size={13} style={{ display: 'inline-block', marginRight: 4, verticalAlign: 'text-bottom' }} />{text('代理地址（可选）', 'Proxy URL (optional)', 'Адрес прокси (необязательно)')}</>} value={data.proxyUrl || ''} onChange={v => update('proxyUrl', v)} placeholder="http://127.0.0.1:7890" />
+                    {/* AI 最长等待时间：多久没收到任何回复就自动停止；选默认时不存值，以后调整默认值能直接生效 */}
+                    <div style={{ marginBottom: 14 }}>
+                        <label htmlFor="api-wait-minutes" style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 5 }}>
+                            <Hourglass size={13} style={{ display: 'inline-block', marginRight: 4, verticalAlign: 'text-bottom' }} />{text('AI 最长等待时间', 'Max wait for AI', 'Макс. ожидание ИИ')}
+                        </label>
+                        <select
+                            id="api-wait-minutes"
+                            className="modal-input"
+                            style={{ margin: 0, width: 200, padding: '5px 8px', fontSize: 13 }}
+                            value={String(AI_WAIT_MINUTE_OPTIONS.includes(Number(data.waitMinutes)) ? Number(data.waitMinutes) : DEFAULT_AI_WAIT_MINUTES)}
+                            onChange={e => {
+                                const minutes = Number(e.target.value);
+                                update('waitMinutes', minutes === DEFAULT_AI_WAIT_MINUTES ? null : minutes);
+                            }}
+                        >
+                            {AI_WAIT_MINUTE_OPTIONS.map(minutes => {
+                                const label = minutes >= 60
+                                    ? text(`${minutes / 60} 小时`, `${minutes / 60} hour${minutes > 60 ? 's' : ''}`, `${minutes / 60} ч`)
+                                    : text(`${minutes} 分钟`, `${minutes} minutes`, `${minutes} мин`);
+                                return (
+                                    <option key={minutes} value={String(minutes)}>
+                                        {minutes === DEFAULT_AI_WAIT_MINUTES ? text(`${label}（默认）`, `${label} (default)`, `${label} (по умолчанию)`) : label}
+                                    </option>
+                                );
+                            })}
+                        </select>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                            {text(
+                                'AI 这么久一个字都没回，就当它卡住了，自动停止。用思考时间很长的模型时可以调大。',
+                                'If the AI sends nothing back for this long, it is treated as stuck and stopped. Raise it for models that think for a long time.',
+                                'Если ИИ ничего не присылает дольше этого времени, запрос считается зависшим и останавливается. Увеличьте для моделей, которые долго думают.'
+                            )}
+                        </div>
+                    </div>
                     {/* 模型选择 — 统一用弹窗管理，内联只显示当前模型 + 获取按钮 */}
                     <div style={{ marginBottom: 14 }}>
                         <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 5 }}>

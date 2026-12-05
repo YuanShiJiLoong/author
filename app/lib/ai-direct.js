@@ -12,7 +12,7 @@
 // 真相源):上游 OpenAI 流 → 应用简化协议 {thinking}/{text}/{usage}/{grounding}/[DONE]。
 // 直连遇到非 2xx 不在客户端翻译错误,直接回落代发,由服务端产出带 code 的本地化错误。
 
-import { createGenerationLifecycle, generationAbortResponse } from './ai-request-lifecycle.js';
+import { createGenerationLifecycle, generationAbortResponse, resolveAiWaitMs } from './ai-request-lifecycle.js';
 import { streamAiResponse, createOpenAiMapper } from './ai-stream.js';
 import { isInsufficientBalanceError } from './ai-upstream-errors.js';
 import { apiPath } from './api-base';
@@ -68,7 +68,7 @@ async function directOpenAiFetch(payload, signal) {
         { role: 'user', content: userPrompt },
     ];
 
-    const lifecycle = createGenerationLifecycle(signal);
+    const lifecycle = createGenerationLifecycle(signal, resolveAiWaitMs(apiConfig.waitMinutes));
     try {
         const upstream = await fetch(url, {
             method: 'POST',

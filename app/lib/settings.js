@@ -500,6 +500,7 @@ const DEFAULT_SETTINGS = {
         maxOutputTokens: 65536,     // 最大输出 token
         reasoningEffort: 'auto',    // 思考层级: auto / none / low / medium / high / xhigh / max
         proxyUrl: '',               // HTTP 代理地址，如 http://127.0.0.1:7890
+        waitMinutes: null,          // AI 多久没回任何内容就自动停止（分钟）；null = 默认 20 分钟
     },
 
     // 对话侧栏独立模型配置（null = 跟随主配置）
@@ -751,6 +752,8 @@ export function getChatApiConfig() {
             reasoningEffort: chat.reasoningEffort || main.reasoningEffort,
             // 继承代理设置（代理是全局配置，不分主/聊天）
             proxyUrl: chat.proxyUrl || main.proxyUrl,
+            // 最长等待时间同样是全局设置，对话侧栏跟随主配置
+            waitMinutes: chat.waitMinutes ?? main.waitMinutes,
         };
     } else {
         result = { ...main };

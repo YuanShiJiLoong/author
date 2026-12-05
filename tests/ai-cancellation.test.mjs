@@ -26,6 +26,9 @@ async function fixture(provider, fetchImpl, timeoutMs) {
         import { createGenerationLifecycle as create, generationAbortResponse } from '${lifecycleUrl}';
         export { generationAbortResponse };
         export const createGenerationLifecycle = signal => create(signal, ${timeoutMs ?? 2000});
+        // 测试里把 waitMinutes 当毫秒用，免得真等几分钟；没填时沿用夹具的超时
+        export const resolveAiWaitMs = minutes => minutes == null ? ${timeoutMs ?? 2000} : Number(minutes);
+        export const AI_FETCH_POLICY = Object.freeze({ longWait: true });
         let fetcher; export const configure = value => { fetcher = value; };
         export const proxyFetch = (...args) => fetcher(...args);
         export const rotateKey = key => key;
@@ -124,6 +127,55 @@ test('request timeout before response headers is reported as incomplete', async 
     assert.equal(response.status, 504);
     assert.equal((await response.json()).code, 'AI_GENERATION_TIMEOUT');
 });
+
+const hangUntilAbort = signal => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+
+for (const provider of ['openai', 'claude', 'gemini']) {
+    test(`${provider}: the wait setting in apiConfig replaces the default and the transport is told to wait`, async () => {
+        const policies = [];
+        const api = await fixture(provider, (_url, options, _proxyUrl, policy) => {
+            policies.push(policy);
+            return hangUntilAbort(options.signal);
+        }, 10_000);
+        const body = payload();
+        body.apiConfig.waitMinutes = 15; // 夹具里按毫秒算
+        const started = Date.now();
+        const response = await api.POST(req(body));
+        assert.equal(response.status, 504);
+        assert.equal((await response.json()).code, 'AI_GENERATION_TIMEOUT');
+        assert.ok(Date.now() - started < 5_000, 'the default wait was used instead of the setting');
+        assert.equal(policies[0]?.longWait, true);
+    });
+}
+
+for (const provider of ['openai', 'claude']) {
+    test(`${provider}: each finished search round restarts the wait instead of sharing one budget`, async () => {
+        const searchPolicies = [];
+        const api = await fixture(provider, async (url, options, _proxyUrl, policy) => {
+            if (url.endsWith('/search')) {
+                searchPolicies.push(policy);
+                await delay(60);
+                return Response.json({ results: [] });
+            }
+            const body = JSON.parse(options.body);
+            if (!body.stream) {
+                await delay(150);
+                return Response.json(toolReply(provider));
+            }
+            return new Response(provider === 'claude'
+                ? sse({ type: 'content_block_delta', delta: { type: 'text_delta', text: '答案' } }) + sse({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }) + sse({ type: 'message_stop' })
+                : sse(openText('答案')) + sse({ choices: [{ delta: {}, finish_reason: 'stop' }] }) + sse('[DONE]'));
+        }, 10_000);
+        const body = payload(true);
+        body.apiConfig.waitMinutes = 200; // 第 1 轮 150ms、两次搜索共 120ms：合起来超过 200，分开算都不超
+        const response = await api.POST(req(body));
+        const events = [];
+        for await (const event of readAiEvents(response)) events.push(event);
+        assert.ok(events.some(event => event.text === '答案'));
+        // 搜索服务不是 AI，仍用普通的等待上限
+        assert.ok(searchPolicies.length > 0 && searchPolicies.every(policy => !policy?.longWait));
+    });
+}
 
 test('pre-aborted requests never start an upstream request', async () => {
     const controller = new AbortController(); controller.abort();

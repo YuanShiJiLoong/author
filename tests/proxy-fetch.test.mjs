@@ -218,6 +218,33 @@ test('a consumed streaming request body is not replayed on redirect', async t =>
     assert.equal(fetch.mock.callCount(), 1);
 });
 
+// 思考很久的模型可能几分钟不回一个字：AI 请求不能被 undici 默认的 5 分钟等待上限先掐断
+class RecordingAgent { constructor(options) { this.options = options; } }
+const waitsLongerThanFiveMinutes = options => options?.headersTimeout > 300_000 && options?.bodyTimeout > 300_000;
+
+test('public AI requests lift the 5-minute transport wait while other requests keep the default', async t => {
+    const { proxyFetch } = await fixture(t, { agent: RecordingAgent });
+    const dispatchers = [];
+    t.mock.method(globalThis, 'fetch', async (_url, options) => { dispatchers.push(options.dispatcher); return new Response('ok'); });
+    await proxyFetch(endpoint, {}, undefined, { longWait: true });
+    await proxyFetch(endpoint, {});
+    assert.equal(waitsLongerThanFiveMinutes(dispatchers[0].options), true);
+    assert.equal(typeof dispatchers[0].options.connect?.lookup, 'function', 'the DNS guard must stay installed');
+    assert.equal(waitsLongerThanFiveMinutes(dispatchers[1].options), false);
+});
+
+test('desktop AI requests lift the 5-minute transport wait, directly and through a proxy', async t => {
+    const { proxyFetch } = await fixture(t, { agent: RecordingAgent, env: { NEXT_PUBLIC_DEPLOYMENT_TARGET: undefined, AUTHOR_DESKTOP_CAPABILITY: 'test-capability-value-1234567890' } });
+    const dispatchers = [];
+    t.mock.method(globalThis, 'fetch', async (_url, options) => { dispatchers.push(options.dispatcher); return new Response('ok'); });
+    await proxyFetch(endpoint, {}, undefined, { longWait: true });
+    await proxyFetch(endpoint, {});
+    await proxyFetch(endpoint, {}, 'http://127.0.0.1:7890', { longWait: true });
+    assert.equal(waitsLongerThanFiveMinutes(dispatchers[0].options), true);
+    assert.equal(dispatchers[1], undefined);
+    assert.equal(dispatchers[2]?.constructor?.name, 'ProxyAgent');
+});
+
 test('an explicitly trusted private endpoint still works', async t => {
     const { proxyFetch } = await fixture(t);
     const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('local model'));

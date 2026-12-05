@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createGenerationLifecycle, generationAbortResponse } from '../app/lib/ai-request-lifecycle.js';
+import { AI_REQUEST_TIMEOUT_MS, createGenerationLifecycle, generationAbortResponse, resolveAiWaitMs } from '../app/lib/ai-request-lifecycle.js';
 import { readSseData, readAiEvents, streamAiResponse, createOpenAiMapper, createClaudeMapper, createGeminiMapper } from '../app/lib/ai-stream.js';
 
 const encode = value => new TextEncoder().encode(value);
@@ -96,14 +96,39 @@ test('default waiting time stays bounded and activity renews the idle budget', t
     const lifecycle = createGenerationLifecycle();
     t.after(() => lifecycle.dispose());
 
-    t.mock.timers.tick(180_000);
+    // 思考时一个字都不回传的模型，默认要能撑过 5 分钟
+    assert.equal(AI_REQUEST_TIMEOUT_MS, 20 * 60_000);
+    t.mock.timers.tick(600_000);
     assert.equal(lifecycle.signal.aborted, false);
     lifecycle.touch();
-    t.mock.timers.tick(299_999);
+    t.mock.timers.tick(AI_REQUEST_TIMEOUT_MS - 1);
     assert.equal(lifecycle.signal.aborted, false);
     t.mock.timers.tick(1);
     assert.equal(lifecycle.signal.reason.name, 'TimeoutError');
     assert.equal(generationAbortResponse(lifecycle).status, 504);
+});
+
+test('wait setting: blank or invalid uses the default, values are clamped to 1-120 minutes', () => {
+    for (const value of [undefined, null, '', 'abc', 0, -5, NaN, Infinity]) {
+        assert.equal(resolveAiWaitMs(value), AI_REQUEST_TIMEOUT_MS, `value ${String(value)}`);
+    }
+    assert.equal(resolveAiWaitMs(5), 5 * 60_000);
+    assert.equal(resolveAiWaitMs('30'), 30 * 60_000);
+    assert.equal(resolveAiWaitMs(0.2), 60_000);
+    assert.equal(resolveAiWaitMs(999), 120 * 60_000);
+});
+
+test('switching to the user wait time restarts the countdown from now', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const lifecycle = createGenerationLifecycle();
+    t.after(() => lifecycle.dispose());
+
+    t.mock.timers.tick(30_000);
+    lifecycle.setIdleTimeout(60_000);
+    t.mock.timers.tick(59_999);
+    assert.equal(lifecycle.signal.aborted, false);
+    t.mock.timers.tick(1);
+    assert.equal(lifecycle.signal.reason.name, 'TimeoutError');
 });
 
 test('a slow model that keeps producing output is not cut off by the timeout', async () => {

@@ -1,5 +1,5 @@
 import { withApiResources } from '../../../lib/api-resource-guard.js';
-import { createGenerationLifecycle, generationAbortResponse } from '../../../lib/ai-request-lifecycle.js';
+import { createGenerationLifecycle, generationAbortResponse, resolveAiWaitMs } from '../../../lib/ai-request-lifecycle.js';
 import { streamAiResponse, createGeminiMapper } from '../../../lib/ai-stream.js';
 // Gemini 原生 API — 按下游读取速度转发 SSE，并传递取消信号
 // 使用 streamGenerateContent 端点
@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 import { applyContentSafety } from '../../../lib/content-safety';
-import { proxyFetch } from '../../../lib/proxy-fetch';
+import { AI_FETCH_POLICY, proxyFetch } from '../../../lib/proxy-fetch';
 import { rotateKey } from '../../../lib/keyRotator';
 import { isOutboundRequestBlocked, isServerCredentialBlocked, resolveAiCredential, safeUpstreamDetail } from '../../../lib/server-security.mjs';
 import { buildGeminiThinkingConfig } from '../../../lib/ai-model-rules.js';
@@ -21,6 +21,7 @@ async function handlePOST(request) {
     try {
         signal.throwIfAborted();
         const { systemPrompt, userPrompt, apiConfig, maxTokens, temperature, topP, reasoningEffort, tools: toolsConfig } = await request.json();
+        lifecycle.setIdleTimeout(resolveAiWaitMs(apiConfig?.waitMinutes));
         const proxyUrl = apiConfig?.proxyUrl || '';
 
         const credential = resolveAiCredential({
@@ -82,7 +83,7 @@ async function handlePOST(request) {
             method: 'POST', signal,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(requestBody),
-        }, proxyUrl);
+        }, proxyUrl, AI_FETCH_POLICY);
 
         if (!response.ok) {
             const errorText = await response.text();

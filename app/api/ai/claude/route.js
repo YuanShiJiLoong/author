@@ -1,5 +1,5 @@
 import { withApiResources } from '../../../lib/api-resource-guard.js';
-import { createGenerationLifecycle, generationAbortResponse } from '../../../lib/ai-request-lifecycle.js';
+import { createGenerationLifecycle, generationAbortResponse, resolveAiWaitMs } from '../../../lib/ai-request-lifecycle.js';
 import { streamAiResponse, createClaudeMapper } from '../../../lib/ai-stream.js';
 // Claude 兼容 Messages API — SSE 流式转发
 // 使用 Anthropic 兼容格式 (/v1/messages)
@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 import { applyContentSafety } from '../../../lib/content-safety';
-import { proxyFetch } from '../../../lib/proxy-fetch';
+import { AI_FETCH_POLICY, proxyFetch } from '../../../lib/proxy-fetch';
 import { rotateKey } from '../../../lib/keyRotator';
 import { isOutboundRequestBlocked, isServerCredentialBlocked, resolveAiCredential, safeUpstreamDetail } from '../../../lib/server-security.mjs';
 import { buildClaudeRequestParams } from '../../../lib/ai-model-rules.js';
@@ -97,6 +97,7 @@ async function handlePOST(request) {
     try {
         signal.throwIfAborted();
         const { systemPrompt, userPrompt, apiConfig, maxTokens, temperature, topP, reasoningEffort, tools: toolsConfig } = await request.json();
+        lifecycle.setIdleTimeout(resolveAiWaitMs(apiConfig?.waitMinutes));
         const proxyUrl = apiConfig?.proxyUrl || '';
 
         const credential = resolveAiCredential({
@@ -171,7 +172,7 @@ async function handlePOST(request) {
                     messages,
                     tools: canReadWebpage ? [WEB_SEARCH_TOOL, READ_WEBPAGE_TOOL] : [WEB_SEARCH_TOOL],
                 }),
-            }, proxyUrl);
+            }, proxyUrl, AI_FETCH_POLICY);
 
             if (!round1Res.ok) {
                 const errorText = await round1Res.text();
@@ -181,6 +182,7 @@ async function handlePOST(request) {
 
             const round1Data = await round1Res.json();
             signal.throwIfAborted();
+            lifecycle.touch();
 
             // 检查模型是否使用了 tool_use
             const toolUseBlocks = (round1Data.content || []).filter(b => b.type === 'tool_use');
@@ -261,7 +263,7 @@ async function handlePOST(request) {
                             messages: round2Messages,
                             tools: [READ_WEBPAGE_TOOL],
                         }),
-                    }, proxyUrl);
+                    }, proxyUrl, AI_FETCH_POLICY);
 
                     if (!pickRes.ok) {
                         const errorText = await pickRes.text();
@@ -271,6 +273,7 @@ async function handlePOST(request) {
 
                     const pickData = await pickRes.json();
                     signal.throwIfAborted();
+                    lifecycle.touch();
                     const pickBlocks = (pickData.content || []).filter(b => b.type === 'tool_use');
                     if (pickBlocks.length === 0) {
                         // 模型看完搜索结果直接作答，这一轮的结果就是最终回答
@@ -298,7 +301,7 @@ async function handlePOST(request) {
                         messages: round2Messages,
                         stream: true,
                     }),
-                }, proxyUrl);
+                }, proxyUrl, AI_FETCH_POLICY);
 
                 if (!round2Res.ok) {
                     const errorText = await round2Res.text();
@@ -325,7 +328,7 @@ async function handlePOST(request) {
             method: 'POST', signal,
             headers: commonHeaders,
             body: JSON.stringify(requestBody),
-        }, proxyUrl);
+        }, proxyUrl, AI_FETCH_POLICY);
 
         if (!response.ok) {
             const errorText = await response.text();

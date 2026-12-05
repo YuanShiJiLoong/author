@@ -19,6 +19,7 @@ async function fixture(t, timeout = 120000) {
         import { createGenerationLifecycle as create, generationAbortResponse } from '${lifecycleUrl}';
         export { generationAbortResponse };
         export const createGenerationLifecycle = signal => create(signal, ${timeout});
+        export const resolveAiWaitMs = minutes => minutes == null ? ${timeout} : Number(minutes);
         export const apiPath = value => value;
         export const IS_OFFICIAL_WEB = true;
         export const rotateKey = value => value;

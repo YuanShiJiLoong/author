@@ -1,5 +1,5 @@
 import { withApiResources } from '../../lib/api-resource-guard.js';
-import { createGenerationLifecycle, generationAbortResponse } from '../../lib/ai-request-lifecycle.js';
+import { createGenerationLifecycle, generationAbortResponse, resolveAiWaitMs } from '../../lib/ai-request-lifecycle.js';
 import { streamAiResponse, createOpenAiMapper } from '../../lib/ai-stream.js';
 // OpenAI 兼容 API — 按下游读取速度转发 SSE，并传递取消信号
 // 支持智谱、DeepSeek、OpenAI、Moonshot 等所有兼容 OpenAI 格式的 API
@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 import { applyContentSafety } from '../../lib/content-safety';
-import { proxyFetch } from '../../lib/proxy-fetch';
+import { AI_FETCH_POLICY, proxyFetch } from '../../lib/proxy-fetch';
 import { rotateKey } from '../../lib/keyRotator';
 import { isOutboundRequestBlocked, isServerCredentialBlocked, resolveAiCredential, safeUpstreamDetail } from '../../lib/server-security.mjs';
 import { buildDeepSeekWebToolsParams, buildOpenAiCompatibleParams, isDeepSeekRequest, isDeepSeekThinkingMode } from '../../lib/ai-model-rules.js';
@@ -130,6 +130,7 @@ async function handlePOST(request) {
     try {
         signal.throwIfAborted();
         const { systemPrompt, userPrompt, apiConfig, maxTokens, temperature, topP, reasoningEffort, tools: toolsConfig } = await request.json();
+        lifecycle.setIdleTimeout(resolveAiWaitMs(apiConfig?.waitMinutes));
         const proxyUrl = apiConfig?.proxyUrl || '';
 
         const credential = resolveAiCredential({
@@ -190,7 +191,7 @@ async function handlePOST(request) {
                     model, messages, ...baseParams,
                     tools: canReadWebpage ? [WEB_SEARCH_TOOL, READ_WEBPAGE_TOOL] : [WEB_SEARCH_TOOL],
                 }),
-            }, proxyUrl);
+            }, proxyUrl, AI_FETCH_POLICY);
 
             if (!round1Res.ok) {
                 const errorText = await round1Res.text();
@@ -200,6 +201,7 @@ async function handlePOST(request) {
 
             const round1Data = await round1Res.json();
             signal.throwIfAborted();
+            lifecycle.touch(); // 第 1 轮答完了，后面的搜索和第 2 轮重新计时
             const assistantMsg = round1Data.choices?.[0]?.message;
 
             // 检查模型是否要求搜索
@@ -286,7 +288,7 @@ async function handlePOST(request) {
                             model, messages: extendedMessages, ...baseParams,
                             tools: [READ_WEBPAGE_TOOL],
                         }),
-                    }, proxyUrl);
+                    }, proxyUrl, AI_FETCH_POLICY);
 
                     if (!pickRes.ok) {
                         const errorText = await pickRes.text();
@@ -296,6 +298,7 @@ async function handlePOST(request) {
 
                     const pickData = await pickRes.json();
                     signal.throwIfAborted();
+                    lifecycle.touch();
                     const pickMsg = pickData.choices?.[0]?.message;
                     if (!(pickMsg?.tool_calls?.length > 0)) {
                         // 模型看完搜索结果直接作答，这一轮的结果就是最终回答
@@ -319,7 +322,7 @@ async function handlePOST(request) {
                         stream: true,
                         ...(shouldIncludeStreamUsage ? { stream_options: { include_usage: true } } : {}),
                     }),
-                }, proxyUrl);
+                }, proxyUrl, AI_FETCH_POLICY);
 
                 if (!round2Res.ok) {
                     const errorText = await round2Res.text();
@@ -350,7 +353,7 @@ async function handlePOST(request) {
                 stream: true,
                 ...(shouldIncludeStreamUsage ? { stream_options: { include_usage: true } } : {}),
             }),
-        }, proxyUrl);
+        }, proxyUrl, AI_FETCH_POLICY);
 
         if (!response.ok) {
             const errorText = await response.text();

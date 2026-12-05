@@ -279,6 +279,7 @@ async function routeFixture(route, fetchImpl) {
     const lifecycleUrl = new URL('../app/lib/ai-request-lifecycle.js', import.meta.url).href;
     const mockUrl = `data:text/javascript,${encodeURIComponent(`
         export * from '${lifecycleUrl}';
+        export const AI_FETCH_POLICY = Object.freeze({ longWait: true });
         let fetcher; export const configure = value => { fetcher = value; };
         export const proxyFetch = (...args) => fetcher(...args);
         export const rotateKey = key => key;
