@@ -1,1 +1,1 @@
-思考久的模型不再 5 分钟就被打断，等待时间可以自己设 | Long-thinking models are no longer cut off after 5 minutes; wait time is now adjustable
+生成设定不再给同一个人物、伏笔重复建卡 | Settings generation no longer makes duplicate cards for the same character or plot thread

@@ -1,15 +1,15 @@
-## v1.2.65 — 思考久的模型不再 5 分钟就被打断，等待时间可以自己设
+## v1.2.66 — 生成设定不再给同一个人物、伏笔重复建卡
 
 ### 中文
 
 #### 桌面端与网页版
 
-- **AI 等待时间放宽到 20 分钟**：以前 AI 连续 5 分钟一个字都没传回来，就会被当成卡住、自动停止，思考时间很长的模型常常想到一半就被打断。现在默认等 20 分钟。
-- **可以自己设置**：「设置 → API配置」里新增「AI 最长等待时间」，可选 5 分钟到 2 小时；不改就按默认的 20 分钟。
-- 开启联网搜索时，第一轮回答、搜索和最终回答分别计时，不再共用同一个时限。
-- 真的等不到回复时，提示会说明可以去哪里把等待时间调大。
-- 「代理地址」前的小图标重新和文字排在同一行。
-- 帮助页补充了「AI 最长等待时间」的说明。
+- **不再重复建卡**：以前 AI 生成设定时，可能给已有的人物、伏笔或世界观条目换个带括号备注的名字（比如「陆川（第一章）」），结果同一个人在设定集里出现好几张卡。现在遇到这种情况，点「应用」会先问你要不要合并进原来那张，推荐合并，也可以选择另建一张。合并时保留原有内容，只补充新信息，之后还能撤销。
+- **生成设定时 AI 会先看已有条目**：AI 会拿到目标分类里已有条目的名字，已经有的就往原卡片里补充，不再另起名字新建；名字里也不再加括号备注或章节号。
+- 普通 AI 对话里整理设定时，也按同样的规则处理。
+- 「确认设定变更」等窗口里的推荐按钮重新高亮显示，更容易分辨。
+- 帮助页补充了「不重复建卡」的说明。
+- 打包检查更严格，确保桌面安装包里只有程序本身需要的文件。
 
 #### 安卓端
 
@@ -21,12 +21,12 @@
 
 #### Desktop and Web
 
-- **AI wait time raised to 20 minutes**: previously, if the AI sent nothing back for 5 minutes in a row, it was treated as stuck and stopped, so models that think for a long time were often cut off halfway. The default wait is now 20 minutes.
-- **Adjustable**: **Settings -> API Config** has a new **Max wait for AI** option, from 5 minutes to 2 hours; if you leave it alone, the 20-minute default applies.
-- With web search on, the first reply, the searches and the final answer are timed separately instead of sharing one time limit.
-- When a reply really doesn't arrive, the message now tells you where to raise the wait time.
-- The small icon in front of **Proxy URL** sits on the same line as its label again.
-- The Help page now describes **Max wait for AI**.
+- **No more duplicate cards**: when generating settings, the AI could give an existing character, plot thread or world entry a new name with a bracketed note (e.g. "Lu Chuan (Chapter 1)"), so the same character ended up with several cards. Now, when that happens, clicking **Apply** first asks whether to merge into the existing card. Merging is recommended, or you can still create a separate card. Merging keeps the existing content, adds only the new information, and can be undone.
+- **The AI checks existing entries when generating settings**: it now receives the names already in the target categories, adds new details to those cards instead of creating renamed copies, and no longer puts bracketed notes or chapter numbers in names.
+- Organizing settings in a normal AI chat follows the same rules.
+- The recommended button in **Review settings changes** and similar dialogs is highlighted again, so it is easier to spot.
+- The Help page now describes the no-duplicate behavior.
+- Stricter packaging checks make sure the desktop installer contains only the files the app needs.
 
 #### Android
 

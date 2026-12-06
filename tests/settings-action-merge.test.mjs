@@ -37,7 +37,7 @@ test('the plain-named entry is preferred over other annotated variants', () => {
         { id: 'plain', name: '陆川', parentId: 'other' },
     ];
     assert.equal(findSimilarSettingsNode(candidates, '陆川（第五章）', { parentId: 'chars' })?.id, 'plain');
-    assert.equal(findSimilarSettingsNode(candidates, 'Lin', {}), null);
+    assert.equal(findSimilarSettingsNode(candidates, 'Lu', {}), null);
     assert.equal(
         findSimilarSettingsNode([{ id: 'en', name: 'Lu Chuan' }], 'lu chuan (chapter 2)', {})?.id,
         'en',
