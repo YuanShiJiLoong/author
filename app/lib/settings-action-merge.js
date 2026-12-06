@@ -316,6 +316,46 @@ export function canUndoCreatedSettingsNode(current = {}, createdSnapshot = {}) {
     return createSettingsUndoPatch(createdState, currentState).fields.length === 0;
 }
 
+// AI sometimes decorates an existing entry's name with a note, e.g.
+// "陆川（第一章初登场）" for "陆川". Strip leading/trailing bracketed notes so
+// such names can be recognised as the same entry.
+const LEADING_NOTE_RE = /^\s*[（(【[][^（()）【】[\]]*[)）】\]]\s*/u;
+const TRAILING_NOTE_RE = /\s*[（(【[][^（()）【】[\]]*[)）】\]]\s*$/u;
+
+export function getSettingsBaseName(name) {
+    const original = String(name ?? '').trim();
+    let base = original;
+    for (let i = 0; i < 4; i += 1) {
+        const next = base.replace(TRAILING_NOTE_RE, '').replace(LEADING_NOTE_RE, '').trim();
+        if (next === base) break;
+        base = next;
+    }
+    return base || original;
+}
+
+function settingsNameKey(name) {
+    return normalizedText(getSettingsBaseName(name));
+}
+
+// Candidates must already be limited to items of the same category in the same
+// work. Returns an entry whose name differs from `name` only by bracketed notes.
+export function findSimilarSettingsNode(candidates = [], name = '', { parentId } = {}) {
+    const trimmed = String(name ?? '').trim();
+    const key = settingsNameKey(trimmed);
+    if (!key) return null;
+    const matches = candidates.filter(node => (
+        node && typeof node.name === 'string'
+        && node.name.trim() !== trimmed
+        && settingsNameKey(node.name) === key
+    ));
+    if (matches.length === 0) return null;
+    const rank = node => (
+        (normalizedText(node.name) === key ? 0 : 2)
+        + (parentId && node.parentId === parentId ? 0 : 1)
+    );
+    return [...matches].sort((a, b) => rank(a) - rank(b))[0];
+}
+
 export function dismissSettingsActionCard(message = {}, actionKey = '') {
     if (!actionKey) return { ...message };
     const dismissedActions = Array.isArray(message._dismissedActions)

@@ -119,6 +119,7 @@ AI 会自动参考：
 对话中 AI 可以生成 **设定操作卡片**，你可以一键应用：
 - **添加**：AI 建议新角色/设定，点击「✅ 应用」直接写入设定集
 - **补充/更新**：按名称匹配已有设定；遇到可能覆盖的内容时会先展示新旧内容，默认保留原内容并安全合并
+- **不重复建卡**：AI 想新建的条目和已有条目只差括号备注时（如「陆川（第一章）」和「陆川」），会先问你要不要合并进原来那张
 - **替换**：只有确认对比结果后才会用新内容替换原字段
 - **删除**：直接告诉 AI「删除XXX」，AI 会按名称查找并生成删除操作
 - **查找**：问 AI「有哪些角色/设定」，AI 知道全部条目（包括已禁用的）
@@ -810,6 +811,7 @@ Switch to the **Reference** tab and check the context you want to inject:
 AI can generate **setting action cards** in chat. You can apply them with one click:
 - **Add**: AI suggests a new character or setting, then writes it into the lore database.
 - **Append/Update**: matches an existing entry by name. If content might be overwritten, Author shows both versions first and preserves existing content by default.
+- **No duplicate cards**: if a new entry differs from an existing one only by a bracketed note (e.g. "Lu Chuan (Chapter 1)" and "Lu Chuan"), Author asks whether to merge it into the existing card.
 - **Replace**: replaces an existing field only after you review and confirm the comparison.
 - **Delete**: tell AI to delete an item; it finds the matching entry and proposes an action.
 - **Search**: ask what characters/settings exist; AI can see all entries, including disabled ones.
@@ -1499,6 +1501,7 @@ Author — **платформа письма с ИИ** для авторов п�
 ИИ может создавать **карточки действий**:
 - **Добавить**: новый персонаж/элемент.
 - **Дополнить/обновить**: найти существующий элемент по имени. Если данные могут быть перезаписаны, Author сначала показывает обе версии и по умолчанию сохраняет прежнее содержимое.
+- **Без дублей**: если новая запись отличается от существующей только пометкой в скобках (например, «Лу Чуань (глава 1)» и «Лу Чуань»), Author спросит, объединить ли их.
 - **Заменить**: заменить существующее поле только после просмотра и подтверждения сравнения.
 - **Удалить**: найти и предложить удаление.
 - **Поиск**: ИИ знает все элементы, включая отключенные.

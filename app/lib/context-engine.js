@@ -1110,6 +1110,8 @@ Rules:
 - Use "append" when the user asks to add, supplement, extract, or record new facts. It preserves existing prose and deduplicates lists
 - Use "update" with "mode":"replace" only when the user explicitly asks to replace, correct, rewrite, or make new information authoritative
 - If replacement intent is unclear, use "append". Never silently replace an existing non-empty field
+- "name" is the bare name only. Never add bracketed notes, chapter numbers, or sources to it; put those in content
+- If an entry already exists, do not add a second one. Use "append" with the exact existing name
 - Equipment, weapons, props, artifacts, and tools should use category "object"
 - Put normal explanatory text before and after action blocks
 - Do not wrap action blocks in code fences
@@ -1183,6 +1185,8 @@ Rules:
 - Используй "append", когда пользователь просит дополнить, добавить, извлечь или записать новые факты. Существующий текст сохраняется, списки объединяются без дублей
 - Используй "update" с "mode":"replace" только при явной просьбе заменить, исправить или полностью переписать существующее значение
 - Если намерение заменить неясно, используй "append". Не заменяй непустое поле без явного запроса
+- В "name" пиши только само имя: без пометок в скобках, номеров глав и источников — их помещай в content
+- Если запись уже существует, не создавай вторую: используй "append" с точно таким же именем
 - Снаряжение, оружие, реквизит, артефакты и инструменты относятся к category "object"
 - До и после блоков действий должен быть обычный текст
 - Не оборачивай блоки действий в кодовые ограждения
@@ -1270,6 +1274,8 @@ Rules:
 - 用户说“补充、追加、增加、提取、记录”新信息时，使用 append；它会保留已有文字并对列表去重
 - 只有用户明确说“替换、改成、纠正、重写、以新内容为准”时，才使用 update 并添加 "mode":"replace"
 - 无法确定用户是否要覆盖时，一律使用 append；不得静默替换已有的非空字段
+- name 只写名称本身，不要加括号备注、章节号或出处，这些写进 content
+- 设定集里已有的条目不要重复新建，改用 append，name 与原名完全一致
 - 装备、武器、道具、法宝、器物等条目统一使用 category "object"，不要写成 "custom" 或 "装备物品"
 - 操作块前后必须有正常的文字说明
 - 不要用代码围栏（\`\`\`）包裹操作块，直接使用 [SETTINGS_ACTION] 标签

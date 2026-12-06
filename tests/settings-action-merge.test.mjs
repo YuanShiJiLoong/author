@@ -7,8 +7,42 @@ import {
     createSettingsContentPlan,
     createSettingsUndoPatch,
     dismissSettingsActionCard,
+    findSimilarSettingsNode,
+    getSettingsBaseName,
     normalizeSettingsActionMode,
 } from '../app/lib/settings-action-merge.js';
+
+test('bracketed notes are ignored when reading an entry name', () => {
+    assert.equal(getSettingsBaseName('陆川（第一章初登场）'), '陆川');
+    assert.equal(getSettingsBaseName('陆川 (Chapter 1)'), '陆川');
+    assert.equal(getSettingsBaseName('【主角】陆川'), '陆川');
+    assert.equal(getSettingsBaseName('陆川（少年）（第三章）'), '陆川');
+    assert.equal(getSettingsBaseName('约翰·史密斯'), '约翰·史密斯');
+    assert.equal(getSettingsBaseName('（无名氏）'), '（无名氏）');
+});
+
+test('an annotated name finds the existing entry instead of creating a duplicate', () => {
+    const candidates = [
+        { id: 'a', name: '苏晴', parentId: 'chars' },
+        { id: 'b', name: '陆川', parentId: 'chars' },
+    ];
+    assert.equal(findSimilarSettingsNode(candidates, '陆川（第一章初登场）', { parentId: 'chars' })?.id, 'b');
+    assert.equal(findSimilarSettingsNode(candidates, '陆川', { parentId: 'chars' }), null);
+    assert.equal(findSimilarSettingsNode(candidates, '陆', { parentId: 'chars' }), null);
+});
+
+test('the plain-named entry is preferred over other annotated variants', () => {
+    const candidates = [
+        { id: 'noted', name: '陆川（第一章）', parentId: 'chars' },
+        { id: 'plain', name: '陆川', parentId: 'other' },
+    ];
+    assert.equal(findSimilarSettingsNode(candidates, '陆川（第五章）', { parentId: 'chars' })?.id, 'plain');
+    assert.equal(findSimilarSettingsNode(candidates, 'Lin', {}), null);
+    assert.equal(
+        findSimilarSettingsNode([{ id: 'en', name: 'Lu Chuan' }], 'lu chuan (chapter 2)', {})?.id,
+        'en',
+    );
+});
 
 test('a newly created settings item is only removable while it remains unchanged', () => {
     const createdSnapshot = {

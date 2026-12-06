@@ -30,6 +30,7 @@ import {
     createSettingsContentPlan,
     createSettingsUndoPatch,
     dismissSettingsActionCard,
+    findSimilarSettingsNode,
     normalizeSettingsActionMode,
 } from '../lib/settings-action-merge';
 
@@ -351,8 +352,58 @@ function SettingsActionReviewModal({ review, onApplySafe, onApplyReplace, onClos
                     <button className="btn" onClick={onApplyReplace} style={{ color: 'var(--danger, #dc2626)' }}>
                         {tx('使用新内容替换', 'Replace with new content', 'Заменить новым содержимым')}
                     </button>
-                    <button className="btn primary" onClick={onApplySafe}>
+                    <button className="btn btn-primary" onClick={onApplySafe}>
                         {tx('安全合并（推荐）', 'Safe merge (recommended)', 'Безопасно объединить')}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// AI 想新建的条目和已有条目只差括号备注时（如「陆川（第一章）」和「陆川」），先问用户要不要合并。
+function SettingsSimilarNameModal({ review, onMerge, onCreateSeparately, onClose, tx }) {
+    if (!review) return null;
+    const existingName = review.similar.name;
+    const incomingName = review.incomingName;
+
+    return (
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={tx('已有同名条目', 'Entry already exists', 'Запись уже существует')}
+            style={{
+                position: 'fixed', inset: 0, zIndex: 10020,
+                background: 'rgba(0,0,0,0.52)', display: 'flex',
+                alignItems: 'center', justifyContent: 'center', padding: 20,
+            }}
+            onClick={onClose}
+        >
+            <div
+                style={{
+                    width: 'min(440px, 100%)',
+                    background: 'var(--bg-primary)', color: 'var(--text-primary)',
+                    border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)',
+                    boxShadow: 'var(--shadow-xl)', padding: 20,
+                }}
+                onClick={event => event.stopPropagation()}
+            >
+                <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>
+                    {tx(`「${existingName}」已经有了`, `"${existingName}" already exists`, `«${existingName}» уже есть`)}
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                    {tx(
+                        `AI 想新建「${incomingName}」。设定集里已经有「${existingName}」，合并进去就不会出现两张。`,
+                        `The AI wants to create "${incomingName}". "${existingName}" is already in your settings. Merge into it to avoid two cards.`,
+                        `ИИ хочет создать «${incomingName}». В настройках уже есть «${existingName}». Объедините, чтобы не было двух карточек.`,
+                    )}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
+                    <button className="btn" onClick={onCreateSeparately}>
+                        {tx('另建一张', 'Create separately', 'Создать отдельно')}
+                    </button>
+                    <button className="btn btn-primary" onClick={onMerge} autoFocus>
+                        {tx('合并（推荐）', 'Merge (recommended)', 'Объединить (рекомендуется)')}
                     </button>
                 </div>
             </div>
@@ -820,7 +871,50 @@ function localizeTargetName(target, tx) {
     }[target.category];
 }
 
-function buildSettingsGenerationRequest(userPrompt, targets, tx) {
+const MAX_EXISTING_SETTINGS_ENTRIES = 300;
+
+// 生成设定时把已有条目的名字告诉 AI，避免同一个人物/伏笔/世界观规则被换个名字重复新建。
+function collectExistingSettingsEntries(nodes, workId, targets = []) {
+    const byId = new Map(nodes.map(node => [node.id, node]));
+    const categories = new Set(targets.map(target => target.category).filter(Boolean));
+    const folderPath = (node) => {
+        const parts = [];
+        const visited = new Set();
+        let parent = byId.get(node.parentId);
+        while (parent && parent.id !== workId && !visited.has(parent.id)) {
+            visited.add(parent.id);
+            if (parent.type === 'folder') parts.unshift(parent.name || parent.id);
+            parent = byId.get(parent.parentId);
+        }
+        return parts.join(' / ');
+    };
+    const seen = new Set();
+    const entries = [];
+    for (const node of nodes) {
+        if (entries.length >= MAX_EXISTING_SETTINGS_ENTRIES) break;
+        if (node.type !== 'item' || !isNodeInWork(nodes, node, workId)) continue;
+        if (categories.size > 0 && !categories.has(node.category)) continue;
+        const name = String(node.name || '').trim();
+        const path = folderPath(node);
+        const key = `${path}\u0000${name}`;
+        if (!name || seen.has(key)) continue;
+        seen.add(key);
+        entries.push({ name, path });
+    }
+    return entries;
+}
+
+async function loadExistingSettingsEntries(workId, targets) {
+    try {
+        const nodes = await getSettingsNodes(workId);
+        return collectExistingSettingsEntries(nodes, workId, targets || []);
+    } catch (error) {
+        console.warn('Failed to read existing settings names:', error);
+        return [];
+    }
+}
+
+function buildSettingsGenerationRequest(userPrompt, targets, tx, existingEntries = []) {
     const targetData = targets.map(target => ({
         category: target.category,
         parentId: target.id,
@@ -828,19 +922,31 @@ function buildSettingsGenerationRequest(userPrompt, targets, tx) {
         path: target.path,
     }));
     const targetJson = JSON.stringify(targetData, null, 2);
+    const existingBlock = existingEntries.length > 0
+        ? tx(
+            `\n\n设定集里已有的条目（不要重复新建）：\n${JSON.stringify(existingEntries)}`,
+            `\n\nEntries that already exist (do not create them again):\n${JSON.stringify(existingEntries)}`,
+            `\n\nУже существующие записи (не создавай их повторно):\n${JSON.stringify(existingEntries)}`,
+        )
+        : '';
+    const dedupeRules = tx(
+        '名字只写名称本身（例如人物姓名、伏笔名），不要加括号备注、章节号或出处，这些写进 content。\n同一个人物、伏笔、世界观规则或物品已经有条目时，即使想换个说法，也不要另起名字新建：改用 \"action\":\"append\"，name 与已有条目完全一致，只补充新信息。',
+        'The name is the bare name only (e.g. a character or thread name). Never add bracketed notes, chapter numbers, or sources to it; put those in content.\nIf the same character, foreshadowing thread, world rule, or item already has an entry, do not create a renamed copy: use \"action\":\"append\" with the exact existing name and add only the new information.',
+        'В имени пиши только само имя (например, имя персонажа или линии). Без пометок в скобках, номеров глав и источников — их помещай в content.\nЕсли для того же персонажа, намека, правила мира или предмета запись уже есть, не создавай её копию под другим именем: используй \"action\":\"append\" с точно таким же именем и добавь только новое.',
+    );
 
     if (targetData.length > 0) {
         return tx(
-            `【生成设定模式】\n用户希望根据下面的提示创建设定卡片。\n\n用户提示：\n${userPrompt}\n\n用户选中的目标分类：\n${targetJson}\n\n必须遵守：\n1. 不要只给文字建议；必须输出可应用的 [SETTINGS_ACTION] 新增卡片。\n2. 每个目标分类至少生成一个与提示相关的设定条目；若提示明确指定了数量或分配方式，以提示为准。\n3. 每个操作都使用 \"action\":\"add\"，并原样使用对应目标的 category、parentId、parentName 和 path，确保条目写入用户选中的分类。\n4. 一个条目一个操作块，content 必须是结构化 JSON 对象。\n5. 卡片前只需简短说明。`,
-            `[SETTINGS GENERATION MODE]\nThe user wants settings cards created from the prompt below.\n\nUser prompt:\n${userPrompt}\n\nSelected destination categories:\n${targetJson}\n\nRequirements:\n1. Do not reply with advice alone; output applicable [SETTINGS_ACTION] add cards.\n2. Create at least one relevant settings entry for every selected destination unless the prompt explicitly specifies a different count or distribution.\n3. Use \"action\":\"add\" and copy the destination's category, parentId, parentName, and path exactly into each matching action.\n4. Use one action block per entry and a structured JSON object for content.\n5. Keep any prose before the cards brief.`,
-            `[РЕЖИМ СОЗДАНИЯ НАСТРОЕК]\nСоздай карточки настроек по запросу пользователя.\n\nЗапрос пользователя:\n${userPrompt}\n\nВыбранные категории назначения:\n${targetJson}\n\nТребования:\n1. Не ограничивайся советами; обязательно выведи применимые карточки добавления [SETTINGS_ACTION].\n2. Создай хотя бы одну подходящую запись для каждой выбранной категории, если запрос явно не задает другое количество или распределение.\n3. Используй \"action\":\"add\" и точно скопируй category, parentId, parentName и path соответствующей категории.\n4. Один блок действия на одну запись; content должен быть структурированным JSON-объектом.\n5. Текст перед карточками должен быть кратким.`
+            `【生成设定模式】\n用户希望根据下面的提示创建设定卡片。\n\n用户提示：\n${userPrompt}\n\n用户选中的目标分类：\n${targetJson}${existingBlock}\n\n必须遵守：\n1. 不要只给文字建议；必须输出可应用的 [SETTINGS_ACTION] 卡片。\n2. 每个目标分类至少生成一个与提示相关的设定条目；若提示明确指定了数量或分配方式，以提示为准。\n3. 新条目使用 \"action\":\"add\"，已有条目使用 \"action\":\"append\"；都要原样使用对应目标的 category、parentId、parentName 和 path，确保条目写入用户选中的分类。\n4. 一个条目一个操作块，content 必须是结构化 JSON 对象。\n5. ${dedupeRules}\n6. 卡片前只需简短说明。`,
+            `[SETTINGS GENERATION MODE]\nThe user wants settings cards created from the prompt below.\n\nUser prompt:\n${userPrompt}\n\nSelected destination categories:\n${targetJson}${existingBlock}\n\nRequirements:\n1. Do not reply with advice alone; output applicable [SETTINGS_ACTION] cards.\n2. Create at least one relevant settings entry for every selected destination unless the prompt explicitly specifies a different count or distribution.\n3. Use \"action\":\"add\" for new entries and \"action\":\"append\" for existing ones, and copy the destination's category, parentId, parentName, and path exactly into each matching action.\n4. Use one action block per entry and a structured JSON object for content.\n5. ${dedupeRules}\n6. Keep any prose before the cards brief.`,
+            `[РЕЖИМ СОЗДАНИЯ НАСТРОЕК]\nСоздай карточки настроек по запросу пользователя.\n\nЗапрос пользователя:\n${userPrompt}\n\nВыбранные категории назначения:\n${targetJson}${existingBlock}\n\nТребования:\n1. Не ограничивайся советами; обязательно выведи применимые карточки [SETTINGS_ACTION].\n2. Создай хотя бы одну подходящую запись для каждой выбранной категории, если запрос явно не задает другое количество или распределение.\n3. Для новых записей используй \"action\":\"add\", для существующих — \"action\":\"append\"; точно скопируй category, parentId, parentName и path соответствующей категории.\n4. Один блок действия на одну запись; content должен быть структурированным JSON-объектом.\n5. ${dedupeRules}\n6. Текст перед карточками должен быть кратким.`
         );
     }
 
     return tx(
-        `【生成设定模式】\n用户希望根据下面的提示创建设定卡片，但没有指定目标分类。\n\n用户提示：\n${userPrompt}\n\n必须遵守：\n1. 根据提示自行判断最合适的一个或多个设定分类。\n2. 不要只给文字建议；必须输出至少一个可应用的 [SETTINGS_ACTION] 新增卡片。\n3. 每个操作都使用 \"action\":\"add\"；一个条目一个操作块，content 必须是结构化 JSON 对象。\n4. 卡片前只需简短说明。`,
-        `[SETTINGS GENERATION MODE]\nThe user wants settings cards created from the prompt below and did not choose a destination category.\n\nUser prompt:\n${userPrompt}\n\nRequirements:\n1. Infer the most suitable settings category or categories.\n2. Do not reply with advice alone; output at least one applicable [SETTINGS_ACTION] add card.\n3. Use \"action\":\"add\" for every action, one action block per entry, and a structured JSON object for content.\n4. Keep any prose before the cards brief.`,
-        `[РЕЖИМ СОЗДАНИЯ НАСТРОЕК]\nСоздай карточки настроек по запросу пользователя; категория назначения не выбрана.\n\nЗапрос пользователя:\n${userPrompt}\n\nТребования:\n1. Самостоятельно выбери наиболее подходящую категорию или категории.\n2. Не ограничивайся советами; выведи хотя бы одну применимую карточку добавления [SETTINGS_ACTION].\n3. Для каждого действия используй \"action\":\"add\"; один блок на одну запись, content — структурированный JSON-объект.\n4. Текст перед карточками должен быть кратким.`
+        `【生成设定模式】\n用户希望根据下面的提示创建设定卡片，但没有指定目标分类。\n\n用户提示：\n${userPrompt}${existingBlock}\n\n必须遵守：\n1. 根据提示自行判断最合适的一个或多个设定分类。\n2. 不要只给文字建议；必须输出至少一个可应用的 [SETTINGS_ACTION] 卡片。\n3. 新条目使用 \"action\":\"add\"，已有条目使用 \"action\":\"append\"；一个条目一个操作块，content 必须是结构化 JSON 对象。\n4. ${dedupeRules}\n5. 卡片前只需简短说明。`,
+        `[SETTINGS GENERATION MODE]\nThe user wants settings cards created from the prompt below and did not choose a destination category.\n\nUser prompt:\n${userPrompt}${existingBlock}\n\nRequirements:\n1. Infer the most suitable settings category or categories.\n2. Do not reply with advice alone; output at least one applicable [SETTINGS_ACTION] card.\n3. Use \"action\":\"add\" for new entries and \"action\":\"append\" for existing ones, one action block per entry, and a structured JSON object for content.\n4. ${dedupeRules}\n5. Keep any prose before the cards brief.`,
+        `[РЕЖИМ СОЗДАНИЯ НАСТРОЕК]\nСоздай карточки настроек по запросу пользователя; категория назначения не выбрана.\n\nЗапрос пользователя:\n${userPrompt}${existingBlock}\n\nТребования:\n1. Самостоятельно выбери наиболее подходящую категорию или категории.\n2. Не ограничивайся советами; выведи хотя бы одну применимую карточку [SETTINGS_ACTION].\n3. Для новых записей используй \"action\":\"add\", для существующих — \"action\":\"append\"; один блок на одну запись, content — структурированный JSON-объект.\n4. ${dedupeRules}\n5. Текст перед карточками должен быть кратким.`
     );
 }
 
@@ -959,6 +1065,7 @@ export default function AiSidebar({ onInsertText }) {
     // 设定操作卡片展开状态
     const [expandedActions, setExpandedActions] = useState(new Set());
     const [settingsActionReview, setSettingsActionReview] = useState(null);
+    const [settingsSimilarReview, setSettingsSimilarReview] = useState(null);
     const [settingsActionUndos, setSettingsActionUndos] = useState({});
     // 显式的设定卡片生成模式
     const [settingsGenerationMode, setSettingsGenerationMode] = useState(false);
@@ -1260,7 +1367,12 @@ export default function AiSidebar({ onInsertText }) {
             const systemPrompt = compileSystemPrompt(context, 'chat');
             const historyForApi = selectedHistory.map(m => `${m.role === 'user' ? t('aiSidebar.roleYou') : t('aiSidebar.roleAi')}: ${m.content}`).join('\n');
             const requestText = settingsGeneration
-                ? buildSettingsGenerationRequest(text, settingsGeneration.targets || [], tx)
+                ? buildSettingsGenerationRequest(
+                    text,
+                    settingsGeneration.targets || [],
+                    tx,
+                    await loadExistingSettingsEntries(targetWorkId, settingsGeneration.targets),
+                )
                 : text;
             const userPrompt = historyForApi ? `${historyForApi}\n${t('aiSidebar.roleYou')}: ${requestText}` : requestText;
 
@@ -1396,7 +1508,12 @@ export default function AiSidebar({ onInsertText }) {
                 .filter(m => (m.role === 'user' || m.role === 'assistant') && contextSelection?.has(getDialogueSelectionId(m.id)))
                 .map(m => `${m.role === 'user' ? t('aiSidebar.roleYou') : t('aiSidebar.roleAi')}: ${m.content}`).join('\n');
             const requestText = userMsg._settingsGeneration
-                ? buildSettingsGenerationRequest(userMsg.content, userMsg._settingsGeneration.targets || [], tx)
+                ? buildSettingsGenerationRequest(
+                    userMsg.content,
+                    userMsg._settingsGeneration.targets || [],
+                    tx,
+                    await loadExistingSettingsEntries(targetWorkId, userMsg._settingsGeneration.targets),
+                )
                 : userMsg.content;
             const userPrompt = historyForApi ? `${historyForApi}\n${t('aiSidebar.roleYou')}: ${requestText}` : requestText;
 
@@ -1616,7 +1733,7 @@ export default function AiSidebar({ onInsertText }) {
         }
     }, [settingsActionUndos, setSettingsActionCardState, incrementSettingsVersion, showToast, tx]);
 
-    const onApplySettingsAction = useCallback(async (action, actionKey, mergeModeOverride = null) => {
+    const onApplySettingsAction = useCallback(async (action, actionKey, mergeModeOverride = null, { allowSimilarName = false } = {}) => {
         try {
             const validActions = new Set(['add', 'append', 'update', 'delete']);
             if (!validActions.has(action.action)) {
@@ -1756,6 +1873,21 @@ export default function AiSidebar({ onInsertText }) {
             }
 
             let undoRecord = null;
+            if (!target && !allowSimilarName && action.name?.trim()) {
+                const candidates = nodes.filter(node => (
+                    node.type === 'item' && node.category === itemCategory && isNodeInWork(nodes, node, workId)
+                ));
+                const similar = findSimilarSettingsNode(candidates, action.name, { parentId });
+                if (similar) {
+                    setSettingsSimilarReview({
+                        action,
+                        actionKey,
+                        incomingName: action.name.trim(),
+                        similar: { id: similar.id, name: similar.name },
+                    });
+                    return;
+                }
+            }
             if (!target) {
                 const created = await addSettingsNode({
                     name: action.name || tx('新条目', 'New Item', 'Новый элемент'),
@@ -3165,7 +3297,7 @@ export default function AiSidebar({ onInsertText }) {
                                 <div style={{ display: 'flex', gap: 8 }}>
                                     <button className="btn" onClick={() => setInputExpanded(false)}>{t('common.cancel')}</button>
                                     <button
-                                        className="btn primary"
+                                        className="btn btn-primary"
                                         disabled={!inputText.trim()}
                                         onClick={() => {
                                             handleSend();
@@ -3203,6 +3335,26 @@ export default function AiSidebar({ onInsertText }) {
                     const review = settingsActionReview;
                     setSettingsActionReview(null);
                     if (review) onApplySettingsAction(review.action, review.actionKey, 'replace');
+                }}
+            />
+            <SettingsSimilarNameModal
+                review={settingsSimilarReview}
+                tx={tx}
+                onClose={() => setSettingsSimilarReview(null)}
+                onMerge={() => {
+                    const review = settingsSimilarReview;
+                    setSettingsSimilarReview(null);
+                    if (!review) return;
+                    // 指向已有条目并沿用它的名字，之后照常走「补充 / 冲突确认」流程。
+                    onApplySettingsAction(
+                        { ...review.action, nodeId: review.similar.id, name: review.similar.name },
+                        review.actionKey,
+                    );
+                }}
+                onCreateSeparately={() => {
+                    const review = settingsSimilarReview;
+                    setSettingsSimilarReview(null);
+                    if (review) onApplySettingsAction(review.action, review.actionKey, null, { allowSimilarName: true });
                 }}
             />
         </>
