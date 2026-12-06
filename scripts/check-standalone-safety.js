@@ -26,6 +26,7 @@ const forbiddenRootNames = new Set([
   'logs',
   'mobile',
   'mobile_ios',
+  'output',
 ]);
 
 const forbiddenFileNames = new Set([
@@ -57,7 +58,9 @@ function walk(dir) {
       lowerName.startsWith('.env') ||
       lowerName.endsWith('.log') ||
       lowerName.endsWith('.key') ||
-      lowerName.endsWith('.pem')
+      lowerName.endsWith('.pem') ||
+      // 带 .private. 的本地非公开文件，出现在任何位置都算泄漏
+      lowerName.includes('.private.')
     ) {
       violations.push(relative);
     }

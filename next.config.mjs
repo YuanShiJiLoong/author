@@ -73,6 +73,9 @@ const nextConfig = {
       'data/**/*',
       'logs',
       'logs/**/*',
+      // 本地非公开文件，已被 .gitignore 忽略，不能打进安装包
+      'output',
+      'output/**/*',
       '*.log',
       '**/*.log',
       '*.key',

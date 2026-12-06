@@ -123,6 +123,8 @@
           "!.git/**/*",
           "!data",
           "!data/**/*",
+          "!output",
+          "!output/**/*",
           "!docs",
           "!docs/**/*",
           "!electron",
