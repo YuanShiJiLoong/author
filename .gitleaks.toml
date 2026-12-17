@@ -2,3 +2,15 @@ title = "Author secret scanning"
 
 [extend]
 useDefault = true
+
+# Reviewed false positive. Commit c49f7e7 listed browser shortcut names such as
+# 'Ctrl+Shift+KeyT', which the generic rule reads as a key. Later commits use a rule
+# instead of the list. This applies only to that commit, that file and that rule.
+[[allowlists]]
+description = "Keyboard shortcut names in c49f7e7, not secrets"
+condition = "AND"
+targetRules = ["generic-api-key"]
+commits = ["c49f7e7e2894b43cc8bf9b34e568e7e963b65588"]
+paths = ['''^app/lib/sheet-shortcut\.js$''']
+regexTarget = "line"
+regexes = ['''^\s*(?:'(?:Ctrl|Meta)\+Shift\+Key[NTWQ]',\s*)+$''']
