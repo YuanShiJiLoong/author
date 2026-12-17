@@ -1,1 +1,1 @@
-生成设定不再给同一个人物、伏笔重复建卡 | Settings generation no longer makes duplicate cards for the same character or plot thread
+新增「电子表格」外观，正文铺满成表格格子 | New Spreadsheet look: the writing area becomes a spreadsheet grid

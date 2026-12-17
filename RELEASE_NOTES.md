@@ -1,15 +1,14 @@
-## v1.2.66 — 生成设定不再给同一个人物、伏笔重复建卡
+## v1.2.67 — 新增「电子表格」外观，正文铺满成表格格子
 
 ### 中文
 
 #### 桌面端与网页版
 
-- **不再重复建卡**：以前 AI 生成设定时，可能给已有的人物、伏笔或世界观条目换个带括号备注的名字（比如「陆川（第一章）」），结果同一个人在设定集里出现好几张卡。现在遇到这种情况，点「应用」会先问你要不要合并进原来那张，推荐合并，也可以选择另建一张。合并时保留原有内容，只补充新信息，之后还能撤销。
-- **生成设定时 AI 会先看已有条目**：AI 会拿到目标分类里已有条目的名字，已经有的就往原卡片里补充，不再另起名字新建；名字里也不再加括号备注或章节号。
-- 普通 AI 对话里整理设定时，也按同样的规则处理。
-- 「确认设定变更」等窗口里的推荐按钮重新高亮显示，更容易分辨。
-- 帮助页补充了「不重复建卡」的说明。
-- 打包检查更严格，确保桌面安装包里只有程序本身需要的文件。
+- **新增「电子表格」视觉主题**：「偏好设置 → 视觉主题」里多了第三个选项。选它以后，正文不再是一页一页的纸，而是铺满整个区域的表格格子：上面是 A、B、C 列号，左边是行号，顶上有名称框和公式栏，光标所在的那一行会套上绿框，最底下的工作表标签就是你的各个章节，点一下就能换章。亮色、深色、护眼三种模式都有对应配色，手机窄屏也能用。
+- **只是外观**：这个主题只是让你看起来像在用 Excel，格子里不能算公式，也不能打开或保存表格文件。写作、AI、自动保存和同步都和原来一样。
+- **一键切换**：默认按 Alt+X（Mac 上是 Option+X）切到电子表格外观，再按一次回到原来的主题。觉得不顺手，可以在偏好设置里换成别的键，比如 F2。
+- 这个主题下正文不分页，段首不空两格，正文用表格常用的字体；批注不在旁边显示小卡片，鼠标停在标了批注的文字上就能看到。换回其它主题后一切照旧。
+- 帮助页补充了电子表格主题和快捷键的说明。
 
 #### 安卓端
 
@@ -21,12 +20,11 @@
 
 #### Desktop and Web
 
-- **No more duplicate cards**: when generating settings, the AI could give an existing character, plot thread or world entry a new name with a bracketed note (e.g. "Lu Chuan (Chapter 1)"), so the same character ended up with several cards. Now, when that happens, clicking **Apply** first asks whether to merge into the existing card. Merging is recommended, or you can still create a separate card. Merging keeps the existing content, adds only the new information, and can be undone.
-- **The AI checks existing entries when generating settings**: it now receives the names already in the target categories, adds new details to those cards instead of creating renamed copies, and no longer puts bracketed notes or chapter numbers in names.
-- Organizing settings in a normal AI chat follows the same rules.
-- The recommended button in **Review settings changes** and similar dialogs is highlighted again, so it is easier to spot.
-- The Help page now describes the no-duplicate behavior.
-- Stricter packaging checks make sure the desktop installer contains only the files the app needs.
+- **New "Spreadsheet" visual theme**: Preferences → Visual Theme now has a third option. With it, the writing area no longer looks like pages; it fills the screen as a spreadsheet grid, with column letters along the top, row numbers on the left, a name box and formula bar above, a green box around the row you are on, and sheet tabs at the bottom that are your chapters (click one to switch). Light, Dark and Eye Comfort modes all have matching colors, and it works on narrow phone screens too.
+- **It only changes the look**: it just makes it look like you are using Excel. The cells cannot calculate formulas, and it cannot open or save spreadsheet files. Writing, AI, autosave and sync work exactly as before.
+- **One-key switch**: press Alt+X (Option+X on Mac) to switch to the spreadsheet look, and press it again to return to your previous theme. If that key is awkward, change it in Preferences, for example to F2.
+- In this theme the text is not split into pages, paragraphs have no first-line indent, and the body uses a typical spreadsheet font. Notes are not shown as side cards; hover over the marked text to read them. Switching back to another theme restores everything.
+- The Help page now covers the Spreadsheet theme and its shortcut.
 
 #### Android
 
