@@ -2,8 +2,11 @@ import { create } from 'zustand';
 import { useRef, useState, useEffect } from 'react';
 import { persistSet } from '../lib/persistence';
 import { DEFAULT_WRITING_FONT_FAMILY, WRITING_FONT_STORAGE_KEY, normalizeWritingFontFamily } from '../lib/typography';
+import { DEFAULT_SHEET_SHORTCUT, SHEET_SHORTCUT_STORAGE_KEY, normalizeSheetShortcut } from '../lib/sheet-shortcut';
 
 const UI_FONT_SIZE_KEY = 'author-ui-font-size';
+// 切到“电子表格”外观前用的是哪个主题，再按快捷键时切回去（只存在本机）
+const VISUAL_BEFORE_SHEET_KEY = 'author-visual-before-sheet';
 const DEFAULT_UI_FONT_SIZE = 13;
 const MIN_UI_FONT_SIZE = 12;
 const MAX_UI_FONT_SIZE = 18;
@@ -193,6 +196,30 @@ const store = create((set, get) => ({
             persistSet('author-visual', vTheme).catch(() => { });
         }
         return { visualTheme: vTheme };
+    }),
+
+    // 快捷键（默认 Alt+X，可在偏好设置里改）：一键切到“电子表格”外观，再按一次回到切换前的主题
+    toggleSheetTheme: () => {
+        if (typeof window === 'undefined') return;
+        const current = get().visualTheme;
+        let next = 'sheet';
+        if (current === 'sheet') {
+            const previous = localStorage.getItem(VISUAL_BEFORE_SHEET_KEY);
+            next = previous && previous !== 'sheet' ? previous : 'warm';
+        } else {
+            localStorage.setItem(VISUAL_BEFORE_SHEET_KEY, current || 'warm');
+        }
+        get().setVisualTheme(next);
+        document.documentElement.setAttribute('data-visual', next);
+    },
+
+    sheetShortcut: typeof window !== 'undefined'
+        ? normalizeSheetShortcut(localStorage.getItem(SHEET_SHORTCUT_STORAGE_KEY))
+        : DEFAULT_SHEET_SHORTCUT,
+    setSheetShortcut: (value) => set(() => {
+        const sheetShortcut = normalizeSheetShortcut(value);
+        if (typeof window !== 'undefined') localStorage.setItem(SHEET_SHORTCUT_STORAGE_KEY, sheetShortcut);
+        return { sheetShortcut };
     }),
 
     showWelcomeModal: typeof window === 'undefined' || !localStorage.getItem('author-lang') || !localStorage.getItem('author-visual'),

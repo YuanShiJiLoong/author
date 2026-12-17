@@ -174,7 +174,7 @@ AI 会自动参考：
 ### 偏好设置 (Preferences)
 在设定集的最后一栏，你可以随时：
 - 切换语言界面（简体中文、English、Русский）
-- 切换工作台视觉主题（经典纸张 / 现代玻璃）
+- 切换工作台视觉主题（经典纸张 / 现代玻璃 / 电子表格）
 - 设置 AI 对话发送快捷键（Enter 发送 / Ctrl 或 ⌘ + Enter 发送）
 
 ### 多作品管理
@@ -462,6 +462,11 @@ AI 聊天侧栏中的回复支持完整的 Markdown 渲染，包括代码块、�
 | Enter | 开始 AI 生成 |
 | Esc | 关闭 AI 面板 / 取消生成 |
 
+### 界面
+| 快捷键 | 功能 |
+|--------|------|
+| Alt+X | 切换到电子表格外观，再按一次切回原来的主题（可在偏好设置里改键） |
+
 ### Markdown 快捷输入
 | 输入 | 触发 |
 |------|------|
@@ -492,10 +497,11 @@ AI 聊天侧栏中的回复支持完整的 Markdown 渲染，包括代码块、�
         content: `
 ## 主题与偏好排版
 
-### 双旗舰主题引擎
-目前 Author 提供两套深度打磨的主题集，可在设定集 -> **偏好设置** 中无缝切换：
+### 三套视觉主题
+目前 Author 提供三套主题，可在设定集 -> **偏好设置** 中无缝切换：
 - 📜 **经典纸张 (Warm Classic)**: 采用高级护眼的复古暖灰色调，所有卡片呈现日记本般的实体拟物反馈。
 - 🧊 **现代通透 (Modern Glass)**: 苹果 macOS 风格，纯白与冷灰基底，带有极其剔透的毛玻璃 (\`backdrop-filter\`) 层级架构，追求极致的干净。
+- 📊 **电子表格 (Sheet)**: 正文铺满成表格格子，带行号、列号和公式栏，底部标签就是各个章节，看起来像在用 Excel。这只是换了外观：格子里不能算公式，也不能打开或保存表格文件。默认按 **Alt+X**（Mac: **Option+X**）一键切换过去，再按一次回到原来的主题；按键可以在 **偏好设置** 里改成你顺手的。
 
 *注：你可以随时点击侧栏右下角的主题按钮，在亮色、护眼、暗色三种模式间循环。*
 
@@ -868,7 +874,7 @@ Open the **Stats** tab next to the AI chat, or hover over the word-count area, t
 ### Preferences
 In the last lore panel, you can:
 - Switch UI language: Simplified Chinese, English, Russian.
-- Switch workspace visual theme: Warm Classic / Modern Glass.
+- Switch workspace visual theme: Warm Classic / Modern Glass / Spreadsheet.
 - Set AI chat send shortcut: Enter or Ctrl/⌘+Enter.
 
 ### Multi-work Management
@@ -1156,6 +1162,11 @@ AI replies in the sidebar support full Markdown rendering, including code blocks
 | Enter | Start AI generation |
 | Esc | Close AI panel / cancel generation |
 
+### Interface
+| Shortcut | Function |
+|----------|----------|
+| Alt+X | Switch to the Spreadsheet look; press again to switch back (can be changed in Preferences) |
+
 ### Markdown Quick Input
 | Input | Trigger |
 |------|---------|
@@ -1186,10 +1197,11 @@ Type \`/\` in the editor to open the command menu:
         content: `
 ## Theme and Typography Preferences
 
-### Two Flagship Theme Engines
-Author currently provides two polished theme families, switchable in **Preferences**:
+### Three Visual Themes
+Author currently provides three themes, switchable in **Preferences**:
 - **Warm Classic**: an eye-friendly warm-gray paper tone with tangible diary-like cards.
 - **Modern Glass**: macOS-inspired white/cool-gray base with translucent glass layers.
+- **Spreadsheet**: the writing area fills the screen as a spreadsheet grid with row numbers, column letters and a formula bar; the tabs at the bottom are your chapters. It only changes the look: the cells can't calculate formulas and can't open or save spreadsheet files; it just makes it look like you're using Excel. Press **Alt+X** (Mac: **Option+X**) to switch to it and press it again to return to your previous theme; you can change the key in **Preferences**.
 
 You can always click the theme button in the lower-right sidebar to cycle through Light, Eye Comfort, and Dark modes.
 
@@ -1550,7 +1562,7 @@ Author использует prompt caching там, где провайдер п�
 
 ### Предпочтения
 - Язык интерфейса: 中文 / English / Русский.
-- Тема: Warm Classic / Modern Glass.
+- Тема: Warm Classic / Modern Glass / Электронная таблица.
 - Горячая клавиша отправки в AI-чате.
 
 ### Несколько произведений
@@ -1738,6 +1750,11 @@ Markdown в редакторе автоматически превращаетс
 | Enter | Начать генерацию |
 | Esc | Закрыть панель / отменить |
 
+### Интерфейс
+| Клавиша | Функция |
+|--------|---------|
+| Alt+X | Включить вид электронной таблицы; повторно — вернуть прежнюю тему (меняется в Предпочтениях) |
+
 ### Slash Commands
 Введите \`/\` для меню команд: /h1, /h2, /h3, /bullet, /ordered, /todo, /quote, /code, /hr, /math.
         `,
@@ -1748,9 +1765,10 @@ Markdown в редакторе автоматически превращаетс
         content: `
 ## Темы и типографика
 
-### Две темы
+### Три темы
 - **Warm Classic**: теплый бумажный стиль, комфортный для глаз.
 - **Modern Glass**: macOS-подобная светлая стеклянная архитектура.
+- **Электронная таблица (Sheet)**: текст на весь экран в виде сетки с номерами строк, буквами столбцов и строкой формул; вкладки внизу — это главы. Меняется только внешний вид: в ячейках нельзя считать формулы, открывать или сохранять файлы таблиц — просто кажется, будто вы работаете в Excel. **Alt+X** (Mac: **Option+X**) включает её, повторное нажатие возвращает прежнюю тему; клавишу можно сменить в **Предпочтениях**.
 
 Кнопка темы в боковой панели переключает Light, Eye Comfort и Dark.
 

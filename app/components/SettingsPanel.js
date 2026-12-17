@@ -61,6 +61,7 @@ import {
     parsePmpxFile,
 } from '../lib/settings-io';
 import SettingsConflictModal from './SettingsConflictModal';
+import { SheetShortcutSetting } from './SheetChrome';
 import { DEFAULT_WRITING_FONT_FAMILY, WRITING_FONT_FAMILIES } from '../lib/typography';
 
 // 分类图标映射（Lucide）
@@ -1729,6 +1730,7 @@ function PreferencesForm() {
                         </button>
                     ))}
                 </div>
+                <SheetShortcutSetting />
             </div>
 
             {/* 正文默认字体 */}

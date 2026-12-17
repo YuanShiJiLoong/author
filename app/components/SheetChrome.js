@@ -1,13 +1,14 @@
 'use client';
 
 // 电子表格主题（visualTheme === 'sheet'）的外围部件：列号、行号、当前格子、
-// 名称框/公式栏、底部工作表标签。只是外观，正文仍由原编辑器负责。
+// 名称框/公式栏、底部工作表标签，以及偏好设置里的切换快捷键。只是外观，正文仍由原编辑器负责。
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { useI18n } from '../lib/useI18n';
+import { DEFAULT_SHEET_SHORTCUT, formatShortcut, shortcutFromEvent } from '../lib/sheet-shortcut';
 
 const COLUMN_COUNT = 64;
 
@@ -234,6 +235,71 @@ export function SheetTabs() {
                     );
                 })}
             </div>
+        </div>
+    );
+}
+
+function isMacPlatform() {
+    if (typeof navigator === 'undefined') return false;
+    return /Mac|iPhone|iPad/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '');
+}
+
+// 偏好设置：一键切换电子表格外观的快捷键。点按钮，再按想用的组合键；Esc 取消。
+export function SheetShortcutSetting() {
+    const { t } = useI18n();
+    const shortcut = useAppStore(state => state.sheetShortcut);
+    const setSheetShortcut = useAppStore(state => state.setSheetShortcut);
+    const [recording, setRecording] = useState(false);
+    const [notice, setNotice] = useState(null); // 'saved' | 'invalid' | null
+    const mac = isMacPlatform();
+
+    const handleKeyDown = (e) => {
+        if (!recording) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if ((e.code === 'Escape' || e.key === 'Escape') && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+            setRecording(false);
+            setNotice(null);
+            return;
+        }
+        const result = shortcutFromEvent(e);
+        if (result.pending) return;
+        if (result.error) {
+            setNotice('invalid');
+            return;
+        }
+        setSheetShortcut(result.shortcut);
+        setRecording(false);
+        setNotice('saved');
+    };
+
+    return (
+        <div className="sheet-shortcut-setting">
+            <div className="sheet-shortcut-title">{t('preferences.sheetShortcutLabel')}</div>
+            <div className="sheet-shortcut-desc">{t('preferences.sheetShortcutDesc')}</div>
+            <div className="sheet-shortcut-row">
+                <button
+                    type="button"
+                    className="sheet-shortcut-recorder"
+                    data-shortcut-recorder={recording ? 'recording' : 'idle'}
+                    onClick={() => { setRecording(true); setNotice(null); }}
+                    onKeyDown={handleKeyDown}
+                    onBlur={() => setRecording(false)}
+                >
+                    {recording ? t('preferences.sheetShortcutRecording') : formatShortcut(shortcut, { mac })}
+                </button>
+                {!recording && shortcut !== DEFAULT_SHEET_SHORTCUT && (
+                    <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => { setSheetShortcut(DEFAULT_SHEET_SHORTCUT); setNotice('saved'); }}
+                    >
+                        {t('preferences.sheetShortcutReset').replace('{key}', formatShortcut(DEFAULT_SHEET_SHORTCUT, { mac }))}
+                    </button>
+                )}
+                {notice === 'saved' && <span className="sheet-shortcut-saved">{t('preferences.sheetShortcutSaved')}</span>}
+            </div>
+            {notice === 'invalid' && <div className="sheet-shortcut-error" role="alert">{t('preferences.sheetShortcutInvalid')}</div>}
         </div>
     );
 }

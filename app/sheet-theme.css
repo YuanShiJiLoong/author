@@ -603,3 +603,73 @@
 .sheet-status-ready {
   color: var(--text-secondary);
 }
+
+/* ===== 偏好设置：切换电子表格外观的快捷键（所有主题下都会显示） ===== */
+
+.sheet-shortcut-setting {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.sheet-shortcut-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.sheet-shortcut-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.sheet-shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sheet-shortcut-recorder {
+  min-width: 120px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sheet-shortcut-recorder:hover {
+  border-color: var(--accent);
+}
+
+.sheet-shortcut-recorder[data-shortcut-recorder="recording"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.sheet-shortcut-saved {
+  font-size: 12px;
+  color: var(--success);
+}
+
+.sheet-shortcut-error {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--error);
+}

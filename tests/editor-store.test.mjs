@@ -10,6 +10,9 @@ async function fixture(t) {
         export const DEFAULT_WRITING_FONT_FAMILY = '';
         export const WRITING_FONT_STORAGE_KEY = 'synthetic-font';
         export const normalizeWritingFontFamily = value => value;
+        export const DEFAULT_SHEET_SHORTCUT = 'Alt+KeyX';
+        export const SHEET_SHORTCUT_STORAGE_KEY = 'synthetic-sheet-shortcut';
+        export const normalizeSheetShortcut = value => value || 'Alt+KeyX';
     `)}`;
     const hooks = registerHooks({ resolve(specifier, context, next) {
         if (context.parentURL?.startsWith(moduleUrl.href) && specifier.startsWith('../lib/')) return { url: mockUrl, shortCircuit: true };

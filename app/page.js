@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useAppStore } from './store/useAppStore';
 import { useI18n, translate, LANGUAGES } from './lib/useI18n';
 import { getDefaultFirstChapterRetitle } from './lib/first-chapter-title';
+import { matchesShortcut } from './lib/sheet-shortcut';
 import { Menu, Sparkles, PanelLeftOpen, PanelLeftClose } from 'lucide-react';
 import Tooltip from './components/ui/Tooltip';
 import BeianNotice from './components/BeianNotice';
@@ -433,6 +434,21 @@ export default function Home() {
       })
       .catch(error => console.warn('[默认章名] 改名失败', error));
   }, [storeLanguage, chapters, chaptersReady, currentWorkId, updateChapterStore]);
+
+  // 一键切到“电子表格”外观的快捷键（默认 Alt+X，可在偏好设置里改），再按一次切回。
+  // 在捕获阶段处理，抢在编辑器之前；正在偏好设置里录新快捷键时不触发。
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.isComposing || e.repeat) return;
+      if (e.target?.closest?.('[data-shortcut-recorder="recording"]')) return;
+      if (!matchesShortcut(e, useAppStore.getState().sheetShortcut)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      useAppStore.getState().toggleSheetTheme();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, []);
 
   // 初始化数据
   useEffect(() => {
