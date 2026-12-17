@@ -659,6 +659,8 @@
     "themeWarmDesc": "Eye-friendly retro paper texture, focused immersion",
     "themeModern": "Modern Glass",
     "themeModernDesc": "Minimal white-cool grey with premium frosted glass experience",
+    "themeSheet": "Spreadsheet",
+    "themeSheetDesc": "The writing area fills the screen as a spreadsheet grid",
     "writingFontFamilyLabel": "Default writing font",
     "writingFontFamilyDesc": "Changes body text and chapter titles that do not have an explicit font. The toolbar's Default option follows this setting; manually styled text is left unchanged.",
     "writingFontPreview": "Preview: moonlight by the window, ideas settling softly onto the page.",

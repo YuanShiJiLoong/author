@@ -1,6 +1,7 @@
 'use client';
 
 import "./globals.css";
+import "./sheet-theme.css";
 import { BASE_PATH, apiPath } from './lib/api-base';
 import { useEffect, useState } from "react";
 import { Analytics } from '@vercel/analytics/react';

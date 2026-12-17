@@ -1,0 +1,605 @@
+/* ==================== 电子表格主题 (Sheet) ==================== */
+/*
+ * 只换外观：正文仍然是原来的编辑器，铺满整个正文区，背后画上表格格子。
+ * 每一行文字正好落在一行格子上，行高跟着正文字号走。
+ * 结构类名（sheet-container / sheet-workspace 等）只在这个主题下才会出现，
+ * 由 Editor.js 按 visualTheme === 'sheet' 渲染。
+ */
+
+[data-visual="sheet"] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f3f3f3;
+  --bg-editor: #ffffff;
+  --bg-sidebar: #f7f7f7;
+  --bg-hover: #e6e6e6;
+  --bg-active: #dcebe2;
+  --bg-card: #ffffff;
+  --bg-canvas: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.94);
+
+  --text-primary: #1f1f1f;
+  --text-secondary: #4a4a4a;
+  --text-muted: #7a7a7a;
+  --text-inverse: #ffffff;
+
+  --border-light: #e1e1e1;
+  --border-medium: #c6c6c6;
+  --border-glass: rgba(0, 0, 0, 0.08);
+
+  --accent: #217346;
+  --accent-hover: #185c37;
+  --accent-light: rgba(33, 115, 70, 0.12);
+  --accent-glow: rgba(33, 115, 70, 0.2);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 6px 18px rgba(0, 0, 0, 0.14);
+  --shadow-page: none;
+
+  --success: #217346;
+  --error: #c42b1c;
+  --info: #0f6cbd;
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-full: 99px;
+
+  --font-ui: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --sheet-font: 'DengXian', '等线', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Calibri', 'Segoe UI', sans-serif;
+
+  /* 格子尺寸：行高跟正文字号走，列宽按常见表格的比例取 */
+  --sheet-row-h: max(20px, round(calc(var(--editor-font-size) * 1.36), 1px));
+  --sheet-col-w: round(calc(var(--sheet-row-h) * 3.2), 1px);
+  --sheet-gutter-w: 46px;
+  --sheet-cell-pad: 4px;
+  --sheet-head-font: max(11px, calc(var(--editor-font-size) * 0.72));
+
+  --sheet-grid: #e1e1e1;
+  --sheet-head-bg: #f5f5f5;
+  --sheet-head-border: #d4d4d4;
+  --sheet-head-text: #444444;
+  --sheet-head-active-bg: #e1e1e1;
+}
+
+[data-visual="sheet"][data-theme="dark"] {
+  --bg-primary: #1f1f1f;
+  --bg-secondary: #292929;
+  --bg-editor: #1f1f1f;
+  --bg-sidebar: #242424;
+  --bg-hover: #333333;
+  --bg-active: #2a4535;
+  --bg-card: #2b2b2b;
+  --bg-canvas: #1f1f1f;
+  --bg-glass: rgba(31, 31, 31, 0.94);
+
+  --text-primary: #e6e6e6;
+  --text-secondary: #b3b3b3;
+  --text-muted: #8a8a8a;
+  --text-inverse: #1f1f1f;
+
+  --border-light: #3a3a3a;
+  --border-medium: #4a4a4a;
+  --border-glass: rgba(255, 255, 255, 0.08);
+
+  --accent: #4cb87a;
+  --accent-hover: #6cc893;
+  --accent-light: rgba(76, 184, 122, 0.16);
+  --accent-glow: rgba(76, 184, 122, 0.26);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 6px 18px rgba(0, 0, 0, 0.6);
+
+  --success: #4cb87a;
+  --error: #f1707b;
+  --info: #6cb0f5;
+
+  --sheet-grid: #383838;
+  --sheet-head-bg: #2b2b2b;
+  --sheet-head-border: #464646;
+  --sheet-head-text: #c8c8c8;
+  --sheet-head-active-bg: #3c3c3c;
+}
+
+[data-visual="sheet"][data-theme="eye"] {
+  --bg-primary: #eef5e9;
+  --bg-secondary: #e2ecda;
+  --bg-editor: #f3f8ef;
+  --bg-sidebar: #e7f0e0;
+  --bg-hover: #d8e5ce;
+  --bg-active: #cfe0c3;
+  --bg-card: #f6faf2;
+  --bg-canvas: #f3f8ef;
+  --bg-glass: rgba(238, 245, 233, 0.94);
+
+  --text-primary: #1f2b1a;
+  --text-secondary: #4a5a40;
+  --text-muted: #6f7f64;
+  --text-inverse: #f3f8ef;
+
+  --border-light: #d3e0c8;
+  --border-medium: #bccdab;
+  --border-glass: rgba(0, 0, 0, 0.06);
+
+  --accent: #217346;
+  --accent-hover: #185c37;
+  --accent-light: rgba(33, 115, 70, 0.12);
+  --accent-glow: rgba(33, 115, 70, 0.2);
+
+  --sheet-grid: #d3e0c8;
+  --sheet-head-bg: #e4eddc;
+  --sheet-head-border: #c3d3b5;
+  --sheet-head-text: #3d4a35;
+  --sheet-head-active-bg: #d2e0c6;
+}
+
+/*
+ * 左侧图标栏是浮在正文上面的（收起时 48px 宽）。纸张居中时不碍事，
+ * 表格从最左边开始，所以公式栏、格子区、底部标签都让出这条栏。
+ * 侧栏“挤开”模式打开时，按侧栏实际宽度让位（格子区已由原规则处理）。
+ */
+.sheet-formula-bar,
+.editor-container.sheet-container,
+.sheet-tabs {
+  margin-left: var(--sheet-rail-w, 48px);
+}
+
+.app-layout.sidebar-push-open .sheet-formula-bar,
+.app-layout.sidebar-push-open .sheet-tabs {
+  margin-left: var(--sidebar-w, 280px);
+}
+
+/* AI 面板“挤开”模式打开时，公式栏和底部标签也给它让位（格子区已由原规则处理） */
+.app-layout.ai-open .sheet-formula-bar,
+.app-layout.ai-open .sheet-tabs {
+  margin-right: var(--ai-sidebar-w, 380px);
+}
+
+.app-layout.ai-overlay .sheet-formula-bar,
+.app-layout.ai-overlay .sheet-tabs {
+  margin-right: 0;
+}
+
+/* ===== 名称框 + 公式栏 ===== */
+
+.sheet-formula-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: 30px;
+  padding: 3px 8px;
+  box-sizing: border-box;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-medium);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-primary);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.sheet-name-box {
+  flex: 0 0 88px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-editor);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-formula-icons {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.sheet-formula-icons .sheet-fx {
+  font-style: italic;
+  font-family: 'Cambria', 'Times New Roman', serif;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.sheet-formula-value {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-editor);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--sheet-font);
+}
+
+.sheet-formula-value > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===== 铺满的格子区 ===== */
+
+.editor-container.sheet-container {
+  display: block;
+  padding: 0;
+  background: var(--bg-editor) !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  position: relative;
+}
+
+/* 列号 A B C …（滚动时一直贴在顶上） */
+.sheet-col-header {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  height: var(--sheet-row-h);
+  background: var(--sheet-head-bg);
+  border-bottom: 1px solid var(--sheet-head-border);
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  font-size: var(--sheet-head-font);
+  color: var(--sheet-head-text);
+  user-select: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sheet-corner {
+  position: relative;
+  flex: 0 0 var(--sheet-gutter-w);
+  box-sizing: border-box;
+  border-right: 1px solid var(--sheet-head-border);
+  background: var(--sheet-head-bg);
+}
+
+/* 左上角“全选”小三角 */
+.sheet-corner::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-bottom: 10px solid var(--sheet-head-border);
+}
+
+.sheet-col-cell {
+  flex: 0 0 var(--sheet-col-w);
+  box-sizing: border-box;
+  border-right: 1px solid var(--sheet-head-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet-col-cell.active {
+  background: var(--sheet-head-active-bg);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* 正文工作区：背后画格子线，线落在每格的右边和下边，和列号、行号的分隔线对齐 */
+.document-workspace.sheet-workspace {
+  position: relative;
+  width: auto;
+  max-width: none;
+  margin: 0 0 0 var(--sheet-gutter-w);
+  min-height: calc(100% - var(--sheet-row-h));
+  cursor: cell;
+  background-color: var(--bg-editor);
+  background-image:
+    linear-gradient(to left, var(--sheet-grid) 1px, transparent 1px),
+    linear-gradient(to top, var(--sheet-grid) 1px, transparent 1px);
+  background-size: var(--sheet-col-w) var(--sheet-row-h);
+}
+
+/* 行号 1 2 3 …（一整列文字，行高和正文一致） */
+.sheet-row-header {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--sheet-gutter-w));
+  width: var(--sheet-gutter-w);
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: 2;
+  border-right: 1px solid var(--sheet-head-border);
+  background-color: var(--sheet-head-bg);
+  background-image: linear-gradient(to top, var(--sheet-head-border) 1px, transparent 1px);
+  background-size: 100% var(--sheet-row-h);
+  white-space: pre;
+  line-height: var(--sheet-row-h);
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: var(--sheet-head-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--sheet-head-text);
+  user-select: none;
+  pointer-events: none;
+}
+
+.sheet-row-active {
+  position: absolute;
+  left: calc(-1 * var(--sheet-gutter-w));
+  width: var(--sheet-gutter-w);
+  height: var(--sheet-row-h);
+  box-sizing: border-box;
+  z-index: 3;
+  background: var(--sheet-head-active-bg);
+  border-right: 2px solid var(--accent);
+  border-bottom: 1px solid var(--sheet-head-border);
+  line-height: calc(var(--sheet-row-h) - 1px);
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: var(--sheet-head-font);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 当前格子的绿色粗框 + 右下角小方块 */
+.sheet-active-cell {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 4;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+.sheet-active-cell::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border: 1px solid var(--bg-editor);
+}
+
+/* 文字层：不再按纸张裁切，也不要分页留白 */
+.sheet-workspace .pages-fg-layer {
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+}
+
+.sheet-workspace [data-pb-spacer] {
+  display: none !important;
+}
+
+.sheet-workspace .remark-layer {
+  display: none;
+}
+
+.sheet-workspace .tiptap {
+  font-family: var(--sheet-font);
+  font-size: var(--editor-font-size);
+  line-height: var(--sheet-row-h);
+  min-height: 0;
+  padding: 0 0 calc(var(--sheet-row-h) * 8);
+  caret-color: var(--text-primary);
+}
+
+/*
+ * 每段像一个单元格：从 A 列左边开始写，长了就像表格里那样“溢出”到右边的格子，
+ * 有字的地方盖住竖线，横线照样画。
+ */
+.sheet-workspace .tiptap p,
+.sheet-workspace .tiptap h1,
+.sheet-workspace .tiptap h2,
+.sheet-workspace .tiptap h3,
+.sheet-workspace .tiptap h4,
+.sheet-workspace .tiptap h5,
+.sheet-workspace .tiptap h6 {
+  margin: 0;
+  padding: 0 var(--sheet-cell-pad);
+  text-indent: 0;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  line-height: var(--sheet-row-h);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--bg-editor) 0,
+    var(--bg-editor) calc(var(--sheet-row-h) - 1px),
+    var(--sheet-grid) calc(var(--sheet-row-h) - 1px),
+    var(--sheet-grid) var(--sheet-row-h)
+  );
+}
+
+.sheet-workspace .tiptap p:empty,
+.sheet-workspace .tiptap p:has(> br:only-child) {
+  min-height: var(--sheet-row-h);
+}
+
+/* 居中、右对齐的段落要占满整行，对齐才有意义 */
+.sheet-workspace .tiptap [style*="text-align: center"],
+.sheet-workspace .tiptap [style*="text-align: right"] {
+  width: auto;
+}
+
+.sheet-workspace .tiptap h1 {
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: calc(var(--sheet-row-h) * 2);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--bg-editor) 0,
+    var(--bg-editor) calc(var(--sheet-row-h) * 2 - 1px),
+    var(--sheet-grid) calc(var(--sheet-row-h) * 2 - 1px),
+    var(--sheet-grid) calc(var(--sheet-row-h) * 2)
+  );
+}
+
+.sheet-workspace .tiptap h2 {
+  font-size: 1.12em;
+  font-weight: 700;
+}
+
+.sheet-workspace .tiptap h3,
+.sheet-workspace .tiptap h4,
+.sheet-workspace .tiptap h5,
+.sheet-workspace .tiptap h6 {
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.sheet-workspace .tiptap blockquote {
+  margin: 0;
+  padding-left: 0;
+  border-left: 0;
+  font-style: normal;
+}
+
+.sheet-workspace .tiptap ul,
+.sheet-workspace .tiptap ol {
+  margin: 0;
+  padding-left: calc(var(--sheet-cell-pad) + 1.4em);
+}
+
+.sheet-workspace .tiptap li {
+  margin: 0;
+}
+
+.sheet-workspace .tiptap hr {
+  margin: 0;
+  height: var(--sheet-row-h);
+  border: 0;
+  background: linear-gradient(to top, var(--sheet-grid) 1px, transparent 1px);
+}
+
+.sheet-workspace .tiptap .is-editor-empty:first-child::before {
+  font-style: normal;
+}
+
+.sheet-workspace .tiptap mark {
+  padding: 0;
+  border-radius: 0;
+}
+
+[data-visual="sheet"] .tiptap ::selection {
+  background: rgba(33, 115, 70, 0.22);
+}
+
+[data-visual="sheet"][data-theme="dark"] .tiptap ::selection {
+  background: rgba(76, 184, 122, 0.32);
+}
+
+/* ===== 底部工作表标签（就是章节） ===== */
+
+.sheet-tabs {
+  display: flex;
+  align-items: stretch;
+  height: 30px;
+  flex-shrink: 0;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-medium);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-secondary);
+  position: relative;
+  z-index: 36;
+  user-select: none;
+}
+
+.sheet-tabs-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+
+.sheet-tabs-nav button {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet-tabs-nav button:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.sheet-tabs-strip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.sheet-tabs-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.sheet-tab {
+  flex: 0 0 auto;
+  max-width: 220px;
+  padding: 0 16px;
+  border: 0;
+  border-right: 1px solid var(--border-medium);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-tab:first-child {
+  border-left: 1px solid var(--border-medium);
+}
+
+.sheet-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.sheet-tab.active {
+  background: var(--bg-editor);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+/* ===== 周边界面跟着变方正、变平 ===== */
+
+[data-visual="sheet"] .editor-toolbar {
+  border-bottom-color: var(--border-medium);
+}
+
+[data-visual="sheet"] .status-bar {
+  background: var(--bg-secondary);
+  border-top-color: var(--border-medium);
+  font-family: var(--font-ui);
+}
+
+.sheet-status-ready {
+  color: var(--text-secondary);
+}

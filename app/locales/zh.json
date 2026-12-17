@@ -659,6 +659,8 @@
         "themeWarmDesc": "护眼的复古纸张质感，专注沉浸",
         "themeModern": "现代通透 (Modern Glass)",
         "themeModernDesc": "极简白冷灰搭配高级毛玻璃体验",
+        "themeSheet": "电子表格 (Sheet)",
+        "themeSheetDesc": "正文铺满成表格格子，看起来像在做表",
         "writingFontFamilyLabel": "正文默认字体",
         "writingFontFamilyDesc": "调整未单独设置字体的正文和章节标题。工具栏里的“默认”也会跟随这里；已经手动套用过字体的文字不会被改写。",
         "writingFontPreview": "预览：窗前明月光，灵感慢慢落在纸上。",

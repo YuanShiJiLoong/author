@@ -56,6 +56,19 @@ export const PageBreakExtension = Extension.create({
                             return;
                         }
 
+                        // 电子表格主题不分页：清掉旧的分页留白就结束
+                        if (dom.closest('.sheet-workspace')) {
+                            const existing = pluginKey.getState(editorView.state);
+                            if (existing && existing !== DecorationSet.empty) {
+                                const trClear = editorView.state.tr;
+                                trClear.setMeta(pluginKey, { clear: true });
+                                trClear.setMeta('addToHistory', false);
+                                editorView.dispatch(trClear);
+                            }
+                            isProcessing = false;
+                            return;
+                        }
+
                         // 1. 锁定容器高度：防止清空占位符瞬间因高度收缩引发滚动条狂跳
                         // 注意：不再保存/恢复 scrollTop，避免与用户滚动操作冲突
                         const oldMinHeight = dom.style.minHeight;
@@ -292,6 +305,8 @@ export const PageBreakExtension = Extension.create({
                     // 初始化延迟——等 Editor DOM 完全挂载后首次计算
                     initTimer = setTimeout(scheduleImmediate, 200);
                     window.addEventListener('resize', scheduleImmediate);
+                    // 切换主题（纸张 ⇄ 电子表格）后由 Editor 通知重新分页
+                    editorView.dom.addEventListener('author:repaginate', scheduleImmediate);
 
                     return {
                         update(view, prevState) {
@@ -303,6 +318,7 @@ export const PageBreakExtension = Extension.create({
                             if (debounceTimer) clearTimeout(debounceTimer);
                             if (initTimer) clearTimeout(initTimer);
                             window.removeEventListener('resize', scheduleImmediate);
+                            editorView.dom.removeEventListener('author:repaginate', scheduleImmediate);
                         },
                     };
                 },

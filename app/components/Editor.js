@@ -47,6 +47,7 @@ import { PanelLeftOpen, PanelLeftClose } from 'lucide-react';
 import { useI18n } from '../lib/useI18n';
 import { getEditorPlaceholder, refreshEditorPlaceholder } from '../lib/editor-placeholder';
 import DesktopTtsControls from './DesktopTtsControls';
+import { SheetActiveCell, SheetColumnHeader, SheetFormulaBar, SheetRowHeader, SheetTabs, useSheetCursorTracking } from './SheetChrome';
 import { applyRemarkText, getRemarkEditState } from '../lib/remark-actions';
 import { getRemarkNotePlacement } from '../lib/remark-layout';
 import {
@@ -251,6 +252,8 @@ function restoreEditorPositionSnapshot(targetEditor, workId, chapterId, containe
 const Editor = forwardRef(function Editor({ content, contentReceipt = null, chapterId, workId = 'work-default', onUpdate, editable = true, onAiRequest, onArchiveGeneration, chapterNumberingIgnored = false, onToggleSpecialChapter, onSplitChapter, onMergeNextChapter, contextItems, contextSelection, setContextSelection }, ref) {
     const { text, language } = useI18n();
     const currentLineHighlight = useAppStore((state) => state.currentLineHighlight);
+    // 电子表格主题：正文不分页，铺满成格子
+    const sheetMode = useAppStore((state) => state.visualTheme === 'sheet');
     const clipPathId = useId();
     const debounceRef = useRef(null);
     const debouncedSaveOperationRef = useRef(null);
@@ -896,6 +899,14 @@ const Editor = forwardRef(function Editor({ content, contentReceipt = null, chap
         setRemarkDraft(null);
     }, [editor, remarkDraft]);
 
+    useSheetCursorTracking(editor, workspaceRef, sheetMode);
+
+    // 换主题后重新分页：表格主题下清掉分页留白，换回纸张时重新排页
+    useEffect(() => {
+        const view = getMountedEditorView(editor);
+        view?.dom.dispatchEvent(new CustomEvent('author:repaginate'));
+    }, [editor, sheetMode]);
+
     if (!editor) return (
         <div className="editor-container" style={{ flex: 1, background: 'var(--bg-canvas)' }} />
     );
@@ -916,9 +927,10 @@ const Editor = forwardRef(function Editor({ content, contentReceipt = null, chap
                 onRemark={openRemarkDialog}
                 onOpenQuickWords={openQuickWordsPanel}
             />
+            {sheetMode && <SheetFormulaBar />}
             <div
                 ref={containerRef}
-                className="editor-container"
+                className={`editor-container${sheetMode ? ' sheet-container' : ''}`}
                 onMouseDown={(e) => {
                     // 记录 mousedown 是否在 tiptap 内部，避免拖选文字松开时误触发 focus('end')
                     e.currentTarget._mouseDownInTiptap = !!e.target.closest('.tiptap');
@@ -936,8 +948,15 @@ const Editor = forwardRef(function Editor({ content, contentReceipt = null, chap
                     }
                 }}
             >
-                <div ref={workspaceRef} className="document-workspace" style={{ minHeight: totalWorkspaceHeight }}>
+                {sheetMode && <SheetColumnHeader />}
+                <div
+                    ref={workspaceRef}
+                    className={`document-workspace${sheetMode ? ' sheet-workspace' : ''}`}
+                    style={sheetMode ? undefined : { minHeight: totalWorkspaceHeight }}
+                >
+                    {sheetMode && <SheetRowHeader />}
 
+                    {!sheetMode && (<>
                     {/* SVG clip definition — 每页一个矩形，文字只在页面内可见 */}
                     <svg width="0" height="0" style={{ position: 'absolute' }}>
                         <defs>
@@ -989,11 +1008,12 @@ const Editor = forwardRef(function Editor({ content, contentReceipt = null, chap
                             </div>
                         );
                     })}
+                    </>)}
 
-                    {/* ===== 文字层（clipPath 严格裁切到页面区域）===== */}
+                    {/* ===== 文字层（clipPath 严格裁切到页面区域；表格主题下不裁切）===== */}
                     <div
                         className={`pages-fg-layer${currentLineHighlight ? ' cursor-aid-line-on' : ''}`}
-                        style={{
+                        style={sheetMode ? undefined : {
                             minHeight: totalWorkspaceHeight,
                             clipPath: `url(#${clipPathId})`,
                             WebkitClipPath: `url(#${clipPathId})`,
@@ -1019,12 +1039,14 @@ const Editor = forwardRef(function Editor({ content, contentReceipt = null, chap
                             />
                         </div>
                     </div>
+                    {sheetMode && <SheetActiveCell />}
                     <RemarkLayer editor={editor} workspaceRef={workspaceRef} contentRef={contentRef} />
                 </div>
             </div>
             <FindBar editor={editor} visible={findBarVisible} onClose={() => setFindBarVisible(false)} />
             <InlineAI editor={editor} onAiRequest={onAiRequest} onArchiveGeneration={onArchiveGeneration} contextItems={contextItems} contextSelection={contextSelection} setContextSelection={setContextSelection} />
-            <StatusBar editor={editor} pageCount={pageCount} chapterId={chapterId} />
+            {sheetMode && <SheetTabs />}
+            <StatusBar editor={editor} pageCount={pageCount} chapterId={chapterId} sheetMode={sheetMode} />
             {remarkDraft && (
                 <RemarkDialog draft={remarkDraft} onClose={closeRemarkDialog} onSave={saveRemark} />
             )}
@@ -2813,7 +2835,7 @@ function EditorToolbar({ editor, margins, setMargins, chapterNumberingIgnored = 
 }
 
 // ==================== 状态栏 ====================
-function StatusBar({ editor, pageCount, chapterId }) {
+function StatusBar({ editor, pageCount, chapterId, sheetMode = false }) {
     const { text } = useI18n();
     if (!editor) return null;
 
@@ -2824,9 +2846,10 @@ function StatusBar({ editor, pageCount, chapterId }) {
     return (
         <div className="status-bar">
             <div className="status-bar-left">
+                {sheetMode && <span className="sheet-status-ready">{text('就绪', 'Ready', 'Готово')}</span>}
                 <span>{words} {text('字', 'words', 'слов')}</span>
                 <span>{chars} {text('字符', 'chars', 'симв.')}</span>
-                <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{text('共', 'Total', 'Всего')} {pageCount} {text('页', 'pages', 'стр.')}</span>
+                {!sheetMode && <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{text('共', 'Total', 'Всего')} {pageCount} {text('页', 'pages', 'стр.')}</span>}
                 <DesktopTtsControls editor={editor} chapterId={chapterId} />
             </div>
             <div className="status-bar-right">
