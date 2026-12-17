@@ -40,6 +40,10 @@ test('combinations that would block typing or everyday editing are refused', () 
     assert.equal(shortcutFromEvent(key('F5', { shiftKey: true })).error, 'reserved');
     assert.equal(shortcutFromEvent(key('F12')).error, 'reserved');
     assert.equal(shortcutFromEvent(key('KeyW', { ctrlKey: true, shiftKey: true })).error, 'reserved');
+    assert.equal(shortcutFromEvent(key('KeyT', { metaKey: true, shiftKey: true })).error, 'reserved');
+    assert.equal(shortcutFromEvent(key('F4', { altKey: true })).error, 'reserved');
+    // with Alt added, the same letters are free to use
+    assert.deepEqual(shortcutFromEvent(key('KeyN', { altKey: true, shiftKey: true })), { shortcut: 'Alt+Shift+KeyN' });
 });
 
 test('function keys, Alt combinations and three-key combinations are allowed', () => {

@@ -16,12 +16,13 @@ const UNUSABLE_CODES = new Set([
     'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown',
     'ContextMenu', 'NumLock', 'ScrollLock', 'Pause', 'PrintScreen',
 ]);
-// 浏览器拦不住的窗口、标签页操作
-const BROWSER_RESERVED = new Set([
-    'Ctrl+Shift+KeyN', 'Ctrl+Shift+KeyT', 'Ctrl+Shift+KeyW', 'Ctrl+Shift+KeyQ',
-    'Meta+Shift+KeyN', 'Meta+Shift+KeyT', 'Meta+Shift+KeyW', 'Meta+Shift+KeyQ',
-    'Alt+F4',
-]);
+// 浏览器拦不住的窗口、标签页操作：Ctrl（或 ⌘）+ Shift + N、T、W、Q，以及 Alt+F4。
+// 按规则判断而不是列出整串组合，免得被密钥扫描误认成密钥。
+function isBrowserReserved({ ctrl, alt, shift, meta, code }) {
+    if (code === 'F4') return alt && !ctrl && !shift && !meta;
+    const letter = /^Key([A-Z])$/.exec(code)?.[1];
+    return !!letter && 'NTWQ'.includes(letter) && shift && !alt && (ctrl || meta);
+}
 
 const PUNCTUATION_LABELS = {
     Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
@@ -82,7 +83,7 @@ function checkShortcut(shortcut) {
     }
     // 只按 Ctrl 或 ⌘ 加字母、数字：撤销、复制、粘贴、加粗等常用操作都在这里
     if ((ctrl || meta) && !alt && !shift && /^(?:Key[A-Z]|Digit\d)$/.test(code)) return 'reserved';
-    if (BROWSER_RESERVED.has(buildShortcut(shortcut))) return 'reserved';
+    if (isBrowserReserved(shortcut)) return 'reserved';
     return null;
 }
 
