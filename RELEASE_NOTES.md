@@ -1,14 +1,14 @@
-## v1.2.67 — 新增「电子表格」外观，正文铺满成表格格子
+## v1.2.68 — 滚动滑块贴着正文，一键到本章开头或结尾
 
 ### 中文
 
 #### 桌面端与网页版
 
-- **新增「电子表格」视觉主题**：「偏好设置 → 视觉主题」里多了第三个选项。选它以后，正文不再是一页一页的纸，而是铺满整个区域的表格格子：上面是 A、B、C 列号，左边是行号，顶上有名称框和公式栏，光标所在的那一行会套上绿框，最底下的工作表标签就是你的各个章节，点一下就能换章。亮色、深色、护眼三种模式都有对应配色，手机窄屏也能用。
-- **只是外观**：这个主题只是让你看起来像在用 Excel，格子里不能算公式，也不能打开或保存表格文件。写作、AI、自动保存和同步都和原来一样。
-- **一键切换**：默认按 Alt+X（Mac 上是 Option+X）切到电子表格外观，再按一次回到原来的主题。觉得不顺手，可以在偏好设置里换成别的键，比如 F2。
-- 这个主题下正文不分页，段首不空两格，正文用表格常用的字体；批注不在旁边显示小卡片，鼠标停在标了批注的文字上就能看到。换回其它主题后一切照旧。
-- 帮助页补充了电子表格主题和快捷键的说明。
+- **修复正文滚动条拉不动**：打开 AI 助手后，正文滚动条和调整 AI 助手宽度的边缘叠在一起，一拉就变成调宽度。现在两者分开了，各拉各的。
+- **滚动条改成贴着正文的滑块**：滑块就在正文右边，比原来更粗、更好抓，章节再长也不会缩得太小。拖动它可以快速翻页，点滑块上下的空白处会直接跳过去。
+- AI 助手设成“浮在正文上面”时，滑块会自动靠到面板左边，不再被挡住。电子表格外观下，滑块在格子右边。
+- **新增两个快捷键**：Alt+↑ 到本章开头，Alt+↓ 到本章结尾（Mac 上是 Option+↑ / Option+↓）。只翻页面，不动光标，接着打字会回到原来写的地方；在 AI 输入框里按也有效。
+- 帮助页补充了滑块和快捷键的说明。
 
 #### 安卓端
 
@@ -20,11 +20,11 @@
 
 #### Desktop and Web
 
-- **New "Spreadsheet" visual theme**: Preferences → Visual Theme now has a third option. With it, the writing area no longer looks like pages; it fills the screen as a spreadsheet grid, with column letters along the top, row numbers on the left, a name box and formula bar above, a green box around the row you are on, and sheet tabs at the bottom that are your chapters (click one to switch). Light, Dark and Eye Comfort modes all have matching colors, and it works on narrow phone screens too.
-- **It only changes the look**: it just makes it look like you are using Excel. The cells cannot calculate formulas, and it cannot open or save spreadsheet files. Writing, AI, autosave and sync work exactly as before.
-- **One-key switch**: press Alt+X (Option+X on Mac) to switch to the spreadsheet look, and press it again to return to your previous theme. If that key is awkward, change it in Preferences, for example to F2.
-- In this theme the text is not split into pages, paragraphs have no first-line indent, and the body uses a typical spreadsheet font. Notes are not shown as side cards; hover over the marked text to read them. Switching back to another theme restores everything.
-- The Help page now covers the Spreadsheet theme and its shortcut.
+- **Fixed the text scrollbar that could not be dragged**: with the AI assistant open, the scrollbar sat underneath the edge that resizes the assistant panel, so dragging it changed the panel width instead. The two are now separate.
+- **The scrollbar is now a slider beside your text**: it sits right next to the page, is thicker and easier to grab, and stays a usable size even in very long chapters. Drag it to move quickly, or click above or below it to jump there.
+- When the AI assistant is set to float over the text, the slider moves to the left of the panel so it is no longer covered. In the Spreadsheet look, it sits to the right of the grid.
+- **Two new shortcuts**: Alt+↑ goes to the start of the chapter and Alt+↓ goes to the end (Option+↑ / Option+↓ on Mac). Only the view moves; your cursor stays put, and typing takes you back to where you were writing. They also work while you are in the AI input box.
+- The Help page now covers the slider and the shortcuts.
 
 #### Android
 

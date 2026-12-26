@@ -50,6 +50,8 @@ import DesktopTtsControls from './DesktopTtsControls';
 import { SheetActiveCell, SheetColumnHeader, SheetFormulaBar, SheetRowHeader, SheetTabs, useSheetCursorTracking } from './SheetChrome';
 import { applyRemarkText, getRemarkEditState } from '../lib/remark-actions';
 import { getRemarkNotePlacement } from '../lib/remark-layout';
+import { SCROLL_SLIDER_SPACE, getVisibleEditorRight } from '../lib/editor-scroll';
+import EditorScrollSlider from './EditorScrollSlider';
 import {
     beginLocalSave,
     completeLocalSave,
@@ -1043,6 +1045,11 @@ const Editor = forwardRef(function Editor({ content, contentReceipt = null, chap
                     <RemarkLayer editor={editor} workspaceRef={workspaceRef} contentRef={contentRef} />
                 </div>
             </div>
+            <EditorScrollSlider
+                containerRef={containerRef}
+                workspaceRef={workspaceRef}
+                title={text('拖动翻页 · Alt+↑ 到开头 · Alt+↓ 到结尾', 'Drag to scroll · Alt+↑ to the start · Alt+↓ to the end', 'Перетащите для прокрутки · Alt+↑ в начало · Alt+↓ в конец')}
+            />
             <FindBar editor={editor} visible={findBarVisible} onClose={() => setFindBarVisible(false)} />
             <InlineAI editor={editor} onAiRequest={onAiRequest} onArchiveGeneration={onArchiveGeneration} contextItems={contextItems} contextSelection={contextSelection} setContextSelection={setContextSelection} />
             {sheetMode && <SheetTabs />}
@@ -1081,14 +1088,9 @@ function RemarkLayer({ editor, workspaceRef, contentRef }) {
         const container = workspace.parentElement;
         const containerRect = container?.getBoundingClientRect() || workspaceRect;
         const pageWidth = workspace.clientWidth;
-        let visibleLeft = containerRect.left;
-        let visibleRight = containerRect.right;
-        const appLayout = workspace.closest('.app-layout');
-        if (appLayout?.classList.contains('ai-open') && appLayout.classList.contains('ai-overlay')) {
-            const aiSidebar = appLayout.querySelector('.ai-sidebar:not(.collapsed)');
-            const aiRect = aiSidebar?.getBoundingClientRect();
-            if (aiRect?.width > 0) visibleRight = Math.min(visibleRight, aiRect.left);
-        }
+        const visibleLeft = containerRect.left;
+        // 右边给滚动滑块留出位置，备注卡片不压在它上面
+        const visibleRight = (container ? getVisibleEditorRight(container) : containerRect.right) - SCROLL_SLIDER_SPACE;
         const remarksById = new Map();
 
         root.querySelectorAll('.remark-mark[data-remark-id]').forEach(el => {

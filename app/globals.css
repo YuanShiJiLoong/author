@@ -1730,8 +1730,67 @@ body.resizing .main-content {
   padding: 40px 16px 80px;
   background: var(--bg-canvas) !important;
   transition: margin-right 0.3s ease;
-  /* 禁用滚动锚定，防止虚拟分页元素重排时导致原生滚动条跳动 */
+  /* 禁用滚动锚定，防止虚拟分页元素重排时导致滚动位置跳动 */
   overflow-anchor: none;
+  /* 不用窗口边上的原生滚动条，改用贴着正文的滑块（EditorScrollSlider） */
+  scrollbar-width: none;
+}
+
+.editor-container::-webkit-scrollbar {
+  display: none;
+}
+
+/* 贴着正文右边的滚动滑块。位置和高度由 EditorScrollSlider 计算，宽度要和 SCROLL_SLIDER_WIDTH 一致 */
+.editor-scroll-slider {
+  position: absolute;
+  z-index: 9;
+  width: 14px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  visibility: hidden;
+}
+
+.editor-scroll-slider::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 8px;
+  border-radius: 4px;
+  background: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.editor-scroll-slider:hover::before,
+.editor-scroll-slider.dragging::before {
+  opacity: 0.16;
+}
+
+.editor-scroll-slider-thumb {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 8px;
+  border-radius: 4px;
+  background: var(--text-muted);
+  opacity: 0.6;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.editor-scroll-slider:hover .editor-scroll-slider-thumb {
+  opacity: 0.9;
+}
+
+.editor-scroll-slider.dragging {
+  cursor: grabbing;
+}
+
+.editor-scroll-slider.dragging .editor-scroll-slider-thumb {
+  background: var(--accent);
+  opacity: 1;
 }
 
 /* AI 侧栏打开时，仅编辑区域收缩（工具栏保持全宽，Google Docs 风格） */

@@ -467,6 +467,14 @@ AI 聊天侧栏中的回复支持完整的 Markdown 渲染，包括代码块、�
 |--------|------|
 | Alt+X | 切换到电子表格外观，再按一次切回原来的主题（可在偏好设置里改键） |
 
+### 浏览正文
+| 操作 | 功能 |
+|--------|------|
+| 拖动正文右边的滑块 | 快速翻到任意位置 |
+| Alt+↑ | 跳到本章开头，光标留在原处，接着打字会回到原来写的地方 |
+| Alt+↓ | 跳到本章结尾，光标同样留在原处 |
+| Ctrl+Home / Ctrl+End | 把光标移到本章开头 / 结尾 |
+
 ### Markdown 快捷输入
 | 输入 | 触发 |
 |------|------|
@@ -1167,6 +1175,14 @@ AI replies in the sidebar support full Markdown rendering, including code blocks
 |----------|----------|
 | Alt+X | Switch to the Spreadsheet look; press again to switch back (can be changed in Preferences) |
 
+### Moving Around the Text
+| Action | Function |
+|----------|----------|
+| Drag the slider beside the text | Jump quickly to any position |
+| Alt+↑ | Go to the start of the chapter; the cursor stays put, and typing takes you back to it |
+| Alt+↓ | Go to the end of the chapter; the cursor stays put too |
+| Ctrl+Home / Ctrl+End | Move the cursor to the start / end of the chapter |
+
 ### Markdown Quick Input
 | Input | Trigger |
 |------|---------|
@@ -1754,6 +1770,14 @@ Markdown в редакторе автоматически превращаетс
 | Клавиша | Функция |
 |--------|---------|
 | Alt+X | Включить вид электронной таблицы; повторно — вернуть прежнюю тему (меняется в Предпочтениях) |
+
+### Перемещение по тексту
+| Действие | Функция |
+|--------|---------|
+| Перетащить ползунок рядом с текстом | Быстро перейти в любое место |
+| Alt+↑ | К началу главы; курсор остаётся на месте, при вводе текста вы вернётесь к нему |
+| Alt+↓ | К концу главы; курсор тоже остаётся на месте |
+| Ctrl+Home / Ctrl+End | Переместить курсор в начало / конец главы |
 
 ### Slash Commands
 Введите \`/\` для меню команд: /h1, /h2, /h3, /bullet, /ordered, /todo, /quote, /code, /hr, /math.

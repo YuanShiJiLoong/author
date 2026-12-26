@@ -229,7 +229,8 @@
 
 .editor-container.sheet-container {
   display: block;
-  padding: 0;
+  /* 格子铺满整个区域，右边单独留一条放滚动滑块 */
+  padding: 0 20px 0 0;
   background: var(--bg-editor) !important;
   overflow-x: hidden;
   overflow-y: auto;

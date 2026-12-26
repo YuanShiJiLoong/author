@@ -1,1 +1,1 @@
-新增「电子表格」外观，正文铺满成表格格子 | New Spreadsheet look: the writing area becomes a spreadsheet grid
+滚动滑块贴着正文，一键到本章开头或结尾 | A scroll slider beside your text, plus one-key jumps to the chapter start or end
